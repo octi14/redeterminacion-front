@@ -7,7 +7,7 @@
         <h2>Seleccioná el tipo de tasa</h2>
         <div class="tax-options">
           <button
-            v-for="tasa in tasasDisponibles"
+            v-for="tasa in tasasVisibles"
             :key="tasa.codigo"
             type="button"
             class="tax-option"
@@ -26,7 +26,7 @@
       <section class="search-card">
         <div class="search-copy">
           <span class="eyebrow">Tasas municipales</span>
-          <h1>{{ esUrbana ? 'Descargá tus boletas de tasa urbana' : 'Descargá tus boletas de tasa automotor' }}</h1>
+          <h1>{{ tituloDescarga }}</h1>
           <p>Consultá los períodos disponibles y descargá las boletas de pago.</p>
         </div>
         <form class="domain-form" @submit.prevent="buscar">
@@ -39,7 +39,7 @@
                 style="font-size: 1.15em"
                 role="button"
                 tabindex="0"
-                :aria-label="esUrbana ? 'Ayuda sobre la partida' : 'Ayuda sobre el dominio'"
+                :aria-label="ayudaIdentificador"
                 :aria-expanded="showDominioAyuda ? 'true' : 'false'"
                 aria-controls="identificador-ayuda"
                 @click.stop.prevent="showDominioAyuda = !showDominioAyuda"
@@ -51,18 +51,18 @@
                 class="domain-help-tooltip"
                 role="tooltip"
               >
-                {{ esUrbana ? 'Ejemplo: 12345678. Sin espacios.' : 'Ejemplo: ABC123 o AB123CD. Sin espacios ni guiones.' }}
+                {{ ejemploIdentificador }}
               </span>
             </span>
           </label>
           <div class="domain-input">
-            <i :class="esUrbana ? 'bi bi-buildings' : 'bi bi-car-front-fill'"></i>
+            <i :class="iconoIdentificador"></i>
             <input
               id="identificador"
               v-model="identificador"
-              :maxlength="esUrbana ? 16 : 9"
+              :maxlength="maxIdentificador"
               autocomplete="off"
-              :placeholder="esUrbana ? '12345678' : 'AB123CD'"
+              :placeholder="placeholderIdentificador"
               :disabled="buscando || descargando"
               @input="normalizarIdentificador"
             >
@@ -82,15 +82,15 @@
 
       <section v-if="resultado" class="periods-card">
         <div class="vehicle-heading">
-          <div class="vehicle-icon"><i :class="esUrbana ? 'bi bi-buildings' : 'bi bi-car-front-fill'"></i></div>
+          <div class="vehicle-icon"><i :class="iconoIdentificador"></i></div>
           <div class="vehicle-copy">
-            <span>{{ esUrbana ? 'Partida' : 'Dominio' }}</span>
+            <span>{{ etiquetaCuenta }}</span>
             <h2>{{ identificadorResultado }}</h2>
             <p v-if="descripcionCuenta">{{ descripcionCuenta }}</p>
           </div>
           <button class="btn btn-other-domain" type="button" :disabled="descargando" @click="limpiar">
             <i class="bi bi-search mr-2"></i>
-            {{ esUrbana ? 'Buscar otra partida' : 'Buscar otro dominio' }}
+            {{ textoOtraBusqueda }}
           </button>
         </div>
 
@@ -143,7 +143,7 @@
               <div class="period-main">
                 <span>Cuota {{ String(periodo.cuota).padStart(2, '0') }}</span>
                 <strong>{{ periodo.periodo }}</strong>
-                <small>Consultá el vencimiento una vez descargada la boleta</small>
+                <small>{{ textoVencimiento(periodo) }}</small>
               </div>
               <div class="period-amount">
                 <span>Importe</span>
@@ -185,6 +185,7 @@
               {{ descargando ? 'Generando PDF...' : 'Descargar boleta' }}
             </button>
             <button
+              v-if="!esBalneario"
               type="button"
               class="btn btn-pay"
               :disabled="!pagoTasaUrbanaPublico"
@@ -209,7 +210,7 @@
         <div class="search-copy">
           <span class="eyebrow">Tasas municipales</span>
           <h1>Servicio no disponible</h1>
-          <p>La descarga de tasa automotor no se encuentra disponible en este momento.</p>
+          <p>La descarga de boletas no se encuentra disponible en este momento.</p>
         </div>
         <div class="page-btn-volver-wrap">
           <NuxtLink to="/tasas">
@@ -259,8 +260,8 @@
         </div>
       </template>
       <div class="consulta-error-body">
-        <p class="consulta-error-title text-danger">{{ esUrbana ? 'No hemos podido encontrar tu partida' : 'No hemos podido encontrar tu dominio' }}</p>
-        <p>{{ esUrbana ? 'La partida ingresada no se encuentra disponible en el sistema' : 'El dominio ingresado no se encuentra disponible en el sistema' }}</p>
+        <p class="consulta-error-title text-danger">{{ tituloNoEncontrado }}</p>
+        <p>{{ detalleNoEncontrado }}</p>
         <p class="consulta-error-help">
           Si tenés dudas o necesitás verificar la información, comunicate con el Dto. Recaudaciones:
           <a href="mailto:recaudaciones@gesell.gob.ar">recaudaciones@gesell.gob.ar</a>
@@ -300,6 +301,12 @@ export default {
           descripcion: 'Boletas por partida',
           icono: 'buildings',
         },
+        {
+          codigo: 'BALNEARIO',
+          nombre: 'Canon de balneario',
+          descripcion: 'Boleta anual por legajo',
+          icono: 'umbrella',
+        },
       ],
       identificador: '',
       buscando: false,
@@ -313,6 +320,7 @@ export default {
       periodosPorPagina: PERIODOS_POR_PAGINA,
       maxPeriodosSeleccionados: 20,
       tasaAutomotorPublicaHabilitada: true,
+      canonBalnearioPublico: false,
       pagoTasaUrbanaPublico: false,
       showDominioNoEncontrado: false,
       showDominioAyuda: false,
@@ -322,12 +330,66 @@ export default {
     esUrbana() {
       return this.selectedTaxCode === 'URBANA'
     },
+    esBalneario() {
+      return this.selectedTaxCode === 'BALNEARIO'
+    },
+    tituloDescarga() {
+      if (this.esBalneario) return 'Descargá tu boleta de canon de balneario'
+      if (this.esUrbana) return 'Descargá tus boletas de tasa urbana'
+      return 'Descargá tus boletas de tasa automotor'
+    },
     identificadorLabel() {
-      return this.esUrbana
-        ? 'Ingresá el número de partida sin espacios'
-        : 'Ingresá el dominio de tu vehículo sin espacios'
+      if (this.esBalneario) return 'Ingresá el número de legajo sin espacios'
+      if (this.esUrbana) return 'Ingresá el número de partida sin espacios'
+      return 'Ingresá el dominio de tu vehículo sin espacios'
+    },
+    ejemploIdentificador() {
+      if (this.esBalneario) return 'Ejemplo: 99900032 o 9990007X. Sin espacios.'
+      if (this.esUrbana) return 'Ejemplo: 12345678. Sin espacios.'
+      return 'Ejemplo: ABC123 o AB123CD. Sin espacios ni guiones.'
+    },
+    ayudaIdentificador() {
+      if (this.esBalneario) return 'Ayuda sobre el legajo'
+      if (this.esUrbana) return 'Ayuda sobre la partida'
+      return 'Ayuda sobre el dominio'
+    },
+    placeholderIdentificador() {
+      if (this.esBalneario) return '99900032'
+      if (this.esUrbana) return '12345678'
+      return 'AB123CD'
+    },
+    maxIdentificador() {
+      if (this.esBalneario) return 12
+      if (this.esUrbana) return 16
+      return 9
+    },
+    iconoIdentificador() {
+      if (this.esBalneario) return 'bi bi-umbrella'
+      if (this.esUrbana) return 'bi bi-buildings'
+      return 'bi bi-car-front-fill'
+    },
+    etiquetaCuenta() {
+      if (this.esBalneario) return 'Legajo'
+      if (this.esUrbana) return 'Partida'
+      return 'Dominio'
+    },
+    textoOtraBusqueda() {
+      if (this.esBalneario) return 'Buscar otro legajo'
+      if (this.esUrbana) return 'Buscar otra partida'
+      return 'Buscar otro dominio'
+    },
+    tituloNoEncontrado() {
+      if (this.esBalneario) return 'No hemos podido encontrar tu legajo'
+      if (this.esUrbana) return 'No hemos podido encontrar tu partida'
+      return 'No hemos podido encontrar tu dominio'
+    },
+    detalleNoEncontrado() {
+      if (this.esBalneario) return 'El legajo ingresado no se encuentra disponible en el sistema'
+      if (this.esUrbana) return 'La partida ingresada no se encuentra disponible en el sistema'
+      return 'El dominio ingresado no se encuentra disponible en el sistema'
     },
     identificadorValido() {
+      if (this.esBalneario) return /^[A-Z0-9]{4,12}$/.test(this.identificador)
       if (this.esUrbana) return /^[A-Z0-9]{3,16}$/.test(this.identificador)
       return /^[A-Z0-9]{5,9}$/.test(this.identificador)
     },
@@ -335,15 +397,29 @@ export default {
       const role = String(useUserStore().admin || '').trim().toLowerCase()
       return ['admin', 'master', 'true', 'boletas', 'hacienda'].includes(role)
     },
-    puedeVerModulo() {
+    puedeVerAutomotor() {
       return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada
+    },
+    puedeVerBalneario() {
+      return this.usuarioInternoBoletas || this.canonBalnearioPublico
+    },
+    puedeVerModulo() {
+      return this.puedeVerAutomotor || this.puedeVerBalneario
+    },
+    tasasVisibles() {
+      return this.tasasDisponibles.filter((tasa) => {
+        if (tasa.codigo === 'AUTOMOTORES') return this.puedeVerAutomotor
+        if (tasa.codigo === 'BALNEARIO') return this.puedeVerBalneario
+        return this.puedeVerAutomotor
+      })
     },
     identificadorResultado() {
       if (!this.resultado) return ''
-      return this.resultado.partida || this.resultado.dominio || this.identificador
+      return this.resultado.partida || this.resultado.dominio || this.resultado.legajo || this.identificador
     },
     descripcionCuenta() {
       if (!this.resultado) return ''
+      if (this.esBalneario) return [this.resultado.balneario, this.resultado.contribuyente].filter(Boolean).join(' · ')
       if (this.esUrbana) {
         return (this.resultado.contribuyente || {}).domicilio || ''
       }
@@ -362,7 +438,7 @@ export default {
     detalleEspera() {
       return this.descargando
         ? `Preparando ${this.seleccionados.length} ${this.seleccionados.length === 1 ? 'boleta' : 'boletas'}`
-        : `Consultando boleta para ${this.esUrbana ? 'la partida' : 'el dominio'} ${this.identificador}`
+        : `Consultando boleta para ${this.etiquetaCuenta.toLowerCase()} ${this.identificador}`
     },
     periodosOrdenados() {
       if (!this.resultado) return []
@@ -397,9 +473,12 @@ export default {
   },
   mounted() {
     const tipo = String(this.$route.query.tipoTasa || '').toUpperCase()
-    if (tipo === 'URBANA' || tipo === 'AUTOMOTORES') this.selectedTaxCode = tipo
-    this.loadTasaAutomotorConfig()
-    this.loadPagoUrbanaConfig()
+    if (tipo === 'URBANA' || tipo === 'AUTOMOTORES' || tipo === 'BALNEARIO') this.selectedTaxCode = tipo
+    Promise.all([this.loadTasaAutomotorConfig(), this.loadBalnearioConfig(), this.loadPagoUrbanaConfig()]).then(() => {
+      if (!this.tasasVisibles.some((tasa) => tasa.codigo === this.selectedTaxCode) && this.tasasVisibles[0]) {
+        this.selectedTaxCode = this.tasasVisibles[0].codigo
+      }
+    })
   },
   methods: {
     selectTax(tasa) {
@@ -424,6 +503,14 @@ export default {
         query: { tipoTasa: this.selectedTaxCode, objetoClave: this.identificadorResultado },
       })
     },
+    async loadBalnearioConfig() {
+      try {
+        const response = await this.$axios.get('/tasas/balneario/configuracion')
+        this.canonBalnearioPublico = response.data.data.habilitada === true
+      } catch (_) {
+        this.canonBalnearioPublico = false
+      }
+    },
     async loadTasaAutomotorConfig() {
       try {
         const response = await this.$axios.get('/tasas/automotores/configuracion')
@@ -433,11 +520,20 @@ export default {
       }
     },
     normalizarIdentificador() {
+      if (this.esBalneario) {
+        this.identificador = String(this.identificador || '').replace(/[\s-]/g, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+        return
+      }
       if (this.esUrbana) {
         this.identificador = String(this.identificador || '').replace(/\s/g, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
         return
       }
       this.identificador = String(this.identificador || '').replace(/[\s-]/g, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+    },
+    tipoConsulta() {
+      if (this.esBalneario) return { label: 'legajo', actividad: 'Canon de Balneario', url: `/tasas/balneario/${this.claveConsulta()}`, archivo: `canon-balneario-${this.identificadorResultado || this.claveConsulta()}.pdf` }
+      if (this.esUrbana) return { label: 'partida', actividad: 'Tasa Urbana', url: `/tasas/urbana/${this.claveConsulta()}`, archivo: `tasa-urbana-${this.identificadorResultado || this.claveConsulta()}.pdf` }
+      return { label: 'dominio', actividad: 'Tasa Automotor', url: `/tasas/automotores/${this.claveConsulta()}`, archivo: `tasa-automotor-${this.identificadorResultado || this.claveConsulta()}.pdf` }
     },
     usuarioActividad() {
       return useUserStore().username || 'Usuario Anónimo'
@@ -457,18 +553,18 @@ export default {
       this.resultado = null
       this.seleccionados = []
       try {
-        const clave = this.claveConsulta()
-        const tipoLabel = this.esUrbana ? 'partida' : 'dominio'
+        const tipo = this.tipoConsulta()
         await this.$logUserActivity(
           this.usuarioActividad(),
-          this.esUrbana ? 'Consulta de Tasa Urbana' : 'Consulta de Tasa Automotor',
-          `Consulta de ${tipoLabel} ${clave}`
+          `Consulta de ${tipo.actividad}`,
+          `Consulta de ${tipo.label} ${this.claveConsulta()}`
         )
-        const url = this.esUrbana ? `/tasas/urbana/${clave}` : `/tasas/automotores/${clave}`
-        const response = await this.$axios.get(url, { headers: this.authHeaders() })
+        const response = await this.$axios.get(tipo.url, { headers: this.authHeaders() })
         this.resultado = response.data.data
         this.maxPeriodosSeleccionados = this.resultado.maxPeriodosPorDescarga || 20
-        this.seleccionados = []
+        this.seleccionados = this.esBalneario && this.resultado.periodos.length === 1
+          ? [this.resultado.periodos[0].periodo]
+          : []
         this.paginaPeriodos = 1
         this.$nextTick(() => {
           this.$refs.periodosSection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -525,26 +621,22 @@ export default {
       }
       this.descargando = true
       this.mensajeError = ''
-      const clave = this.identificadorResultado
-      const tipoLabel = this.esUrbana ? 'partida' : 'dominio'
+      const tipo = this.tipoConsulta()
       try {
         await this.$logUserActivity(
           this.usuarioActividad(),
-          this.esUrbana ? 'Descarga de Tasa Urbana' : 'Descarga de Tasa Automotor',
-          `Descarga de ${tipoLabel} ${clave} (${this.seleccionados.join(', ')})`
+          `Descarga de ${tipo.actividad}`,
+          `Descarga de ${tipo.label} ${this.identificadorResultado} (${this.seleccionados.join(', ')})`
         )
-        const urlPdf = this.esUrbana
-          ? `/tasas/urbana/${clave}/pdf`
-          : `/tasas/automotores/${clave}/pdf`
         const response = await this.$axios.post(
-          urlPdf,
+          `${tipo.url}/pdf`,
           { periodos: this.seleccionados },
           { responseType: 'blob', headers: this.authHeaders() }
         )
         const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }))
         const link = document.createElement('a')
         link.href = url
-        link.download = this.esUrbana ? `tasa-urbana-${clave}.pdf` : `tasa-automotor-${clave}.pdf`
+        link.download = tipo.archivo
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
         this.showToast('El PDF fue generado y la descarga debería comenzar automáticamente.', {
@@ -557,6 +649,11 @@ export default {
       } finally {
         this.descargando = false
       }
+    },
+    textoVencimiento(periodo) {
+      if (!this.esBalneario || !periodo.vencimiento) return 'Consultá el vencimiento una vez descargada la boleta'
+      const fecha = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(periodo.vencimiento))
+      return `Vencimiento ${fecha}`
     },
     formatMoney(centavos) {
       return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format((centavos || 0) / 100)
@@ -1011,9 +1108,10 @@ export default {
   }
   .tax-options {
     width: 100%;
+    flex-wrap: wrap;
   }
   .tax-option {
-    flex: 1 1 0;
+    flex: 1 1 100%;
     min-width: 0;
     padding: 0.7rem 0.65rem;
     gap: 0.45rem;

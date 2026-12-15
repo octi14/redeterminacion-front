@@ -2,7 +2,7 @@
   <div class="page main-background">
     <Banner title="Tasas" />
     <MenuItem
-      v-if="mostrarTasaAutomotor"
+      v-if="mostrarDescargaBoletas"
       icon="receipt"
       to="/tasas/descargar-boletas"
       title="Descargar boletas"
@@ -37,6 +37,7 @@ export default {
   data() {
     return {
       tasaAutomotorPublicaHabilitada: true,
+      canonBalnearioPublico: false,
       pagoUrbanaPublico: false,
     }
   },
@@ -45,8 +46,8 @@ export default {
       const role = String(useUserStore().admin || '').trim().toLowerCase()
       return ['admin', 'master', 'true', 'boletas'].includes(role)
     },
-    mostrarTasaAutomotor() {
-      return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada
+    mostrarDescargaBoletas() {
+      return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada || this.canonBalnearioPublico
     },
     usuarioInternoPagoUrbana() {
       const admin = String(useUserStore().admin || '').trim().toLowerCase()
@@ -58,6 +59,7 @@ export default {
   },
   mounted() {
     this.loadTasaAutomotorConfig()
+    this.loadBalnearioConfig()
     this.loadPagoUrbanaConfig()
   },
   methods: {
@@ -68,6 +70,14 @@ export default {
         this.pagoUrbanaPublico = data?.habilitada === true
       } catch (_) {
         this.pagoUrbanaPublico = false
+      }
+    },
+    async loadBalnearioConfig() {
+      try {
+        const response = await this.$axios.get('/tasas/balneario/configuracion')
+        this.canonBalnearioPublico = response.data.data.habilitada === true
+      } catch (_) {
+        this.canonBalnearioPublico = false
       }
     },
     async loadTasaAutomotorConfig() {

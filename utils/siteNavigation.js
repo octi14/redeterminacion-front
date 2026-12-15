@@ -199,7 +199,7 @@ export const SITE_NAVIGATION_ITEMS = [
     description: 'Consultar y descargar boletas de tasas municipales',
     to: '/tasas/descargar-boletas',
     section: 'Tasas',
-    aliases: ['patente', 'rodado', 'rodados', 'automotor', 'tasa automotor', 'recaudaciones'],
+    aliases: ['patente', 'rodado', 'rodados', 'automotor', 'tasa automotor', 'recaudaciones', 'balneario', 'canon', 'canon de balneario'],
   },
   {
     id: 'tasas-pagar-tasas',

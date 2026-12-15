@@ -34,6 +34,7 @@
       </section>
 
       <BoletasUrbanaPanel v-if="selectedTaxCode === 'URBANA'" />
+      <BoletasBalnearioPanel v-else-if="selectedTaxCode === 'BALNEARIO'" />
 
       <template v-else>
       <section class="upload-hero">
@@ -626,10 +627,11 @@ useHead({ title: 'Administrar boletas - Hacienda Villa Gesell' })
 
 <script>
 import BoletasUrbanaPanel from '~/components/admin/BoletasUrbanaPanel.vue'
+import BoletasBalnearioPanel from '~/components/admin/BoletasBalnearioPanel.vue'
 
 export default {
   name: 'AdminBoletas',
-  components: { BoletasUrbanaPanel },
+  components: { BoletasUrbanaPanel, BoletasBalnearioPanel },
   data() {
     return {
       selectedTaxCode: 'AUTOMOTORES',
@@ -645,6 +647,12 @@ export default {
           nombre: 'Tasa urbana',
           descripcion: 'Boletas por partida',
           icono: 'buildings',
+        },
+        {
+          codigo: 'BALNEARIO',
+          nombre: 'Canon de balneario',
+          descripcion: 'Boleta anual por legajo',
+          icono: 'umbrella',
         },
       ],
       selectedFile: null,
@@ -700,7 +708,7 @@ export default {
   },
   computed: {
     puedeAdministrar() {
-      return this.puedeAdministrarAutomotor || this.puedeAdministrarUrbana
+      return this.puedeAdministrarAutomotor || this.puedeAdministrarUrbana || this.puedeAdministrarBalneario
     },
     puedeAdministrarAutomotor() {
       return ['admin', 'master', 'true', 'boletas'].includes(String(useUserStore().admin || '').trim().toLowerCase())
@@ -708,9 +716,13 @@ export default {
     puedeAdministrarUrbana() {
       return ['admin', 'master', 'true', 'boletas', 'hacienda'].includes(String(useUserStore().admin || '').trim().toLowerCase())
     },
+    puedeAdministrarBalneario() {
+      return ['admin', 'master', 'true', 'boletas', 'hacienda'].includes(String(useUserStore().admin || '').trim().toLowerCase())
+    },
     tasasPermitidas() {
       return this.tasasDisponibles.filter((tasa) => {
         if (tasa.codigo === 'URBANA') return this.puedeAdministrarUrbana
+        if (tasa.codigo === 'BALNEARIO') return this.puedeAdministrarBalneario
         return this.puedeAdministrarAutomotor
       })
     },

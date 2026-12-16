@@ -63,6 +63,9 @@
           <b-dropdown-item v-if="canReviewCementerio" to="/cementerio/solicitudes">
             Solicitudes
           </b-dropdown-item>
+          <b-dropdown-item v-if="canReadLibroCementerio" to="/cementerio/libro">
+            Libro de cementerio
+          </b-dropdown-item>
         </b-nav-item-dropdown>
 
         <b-nav-item-dropdown v-if="showComprasMenu" text="Compras">
@@ -159,6 +162,9 @@ export default {
     canReviewCementerio() {
       return this.$can('cementerio.review') || this.$can('cementerio.admin')
     },
+    canReadLibroCementerio() {
+      return this.$can('cementerio.libro.read')
+    },
     canReadOrdenes() {
       return this.$can('compras.ordenes.read')
     },
@@ -199,7 +205,7 @@ export default {
       return this.canReadPagosDobles || this.canManageBoletas
     },
     showCementerioMenu() {
-      return this.canReadCementerio || this.canReviewCementerio
+      return this.canReadCementerio || this.canReviewCementerio || this.canReadLibroCementerio
     },
     showComprasMenu() {
       return this.canReadOrdenes || this.canReadVales || this.canViewComprasDashboard

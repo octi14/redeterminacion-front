@@ -3,7 +3,7 @@
     <Banner title="Administrar funerarias" subtitle="Cementerio" />
 
     <b-container fluid class="py-4 funerarias-admin">
-      <b-alert v-if="loadError" show variant="danger" class="col-11 mx-auto">
+      <b-alert v-if="loadError" :model-value="true" variant="danger" class="col-11 mx-auto">
         {{ loadError }}
       </b-alert>
 
@@ -11,30 +11,35 @@
         <b-form-input
           v-model.trim="search"
           class="funerarias-admin__search"
-          placeholder="Buscar funeraria, CUIT o responsable"
+          aria-label="Buscar funeraria"
+          placeholder="Buscá por funeraria, CUIT o responsable"
         />
         <b-button variant="success" @click="startCreate">
-          Nueva funeraria
+          <i class="bi bi-plus-circle me-1"></i>Nueva funeraria
         </b-button>
       </div>
 
       <div class="funerarias-admin__layout col-11 mx-auto">
         <section class="funerarias-admin__main">
             <b-table
-              responsive
-              hover
+              stacked="md"
+              head-row-variant="warning"
+              class="table-cabecera-interna mb-0"
               :items="filteredFunerarias"
-              :fields="fields"
+              :fields="camposTabla"
               :busy="loading"
               show-empty
               empty-text="No hay funerarias para mostrar."
             >
+              <template #table-busy>
+                <LoadingState text="Cargando funerarias..." variant="primary" />
+              </template>
               <template #cell(nombre)="row">
                 <strong>{{ row.item.nombre }}</strong>
                 <small class="d-block text-muted">{{ row.item.mail || 'Sin mail' }}</small>
               </template>
               <template #cell(activa)="row">
-                <b-badge :variant="row.item.activa ? 'success' : 'secondary'">
+                <b-badge :variant="row.item.activa ? 'success' : 'secondary'" class="estado-badge">
                   {{ row.item.activa ? 'Activa' : 'Inactiva' }}
                 </b-badge>
               </template>
@@ -42,17 +47,19 @@
                 <span>{{ usuariosPorFuneraria(row.item.id).length }}</span>
               </template>
               <template #cell(acciones)="row">
-                <b-button size="sm" variant="outline-primary" @click="startEdit(row.item)">
-                  Editar
-                </b-button>
+                <div class="acciones-fila">
+                  <b-button size="sm" variant="outline-secondary" @click="startEdit(row.item)">
+                    <i class="bi bi-pen me-1"></i>Editar
+                  </b-button>
+                </div>
               </template>
             </b-table>
         </section>
 
-        <aside class="funerarias-admin__side">
+        <aside ref="panelLateral" class="funerarias-admin__side">
             <div class="funerarias-admin__side-header">
               <div>
-                <small>{{ editingId ? 'Edicion' : 'Alta' }}</small>
+                <small>{{ editingId ? 'Edición' : 'Alta' }}</small>
                 <h5>{{ editingId ? 'Editar funeraria' : 'Nueva funeraria' }}</h5>
               </div>
               <b-button v-if="editingId" size="sm" variant="outline-secondary" @click="startCreate">
@@ -65,13 +72,13 @@
                 <b-form-input v-model.trim="form.nombre" required :disabled="saving" />
               </b-form-group>
               <b-form-group label="CUIT">
-                <b-form-input v-model.trim="form.cuit" required :disabled="saving" />
+                <b-form-input v-model.trim="form.cuit" required inputmode="numeric" :disabled="saving" />
               </b-form-group>
               <b-form-group label="Responsable">
                 <b-form-input v-model.trim="form.responsable" :disabled="saving" />
               </b-form-group>
-              <b-form-group label="Telefono">
-                <b-form-input v-model.trim="form.telefono" :disabled="saving" />
+              <b-form-group label="Teléfono">
+                <b-form-input v-model.trim="form.telefono" type="tel" inputmode="tel" :disabled="saving" />
               </b-form-group>
               <b-form-group label="Mail">
                 <b-form-input v-model.trim="form.mail" type="email" :disabled="saving" />
@@ -82,7 +89,7 @@
 
               <div class="funerarias-admin__actions">
                 <b-button type="submit" variant="success" :disabled="saving || !canSave">
-                  <b-spinner v-if="saving" small class="mr-2" />
+                  <b-spinner v-if="saving" small class="me-2" />
                   {{ saving ? 'Guardando...' : 'Guardar' }}
                 </b-button>
               </div>
@@ -93,7 +100,7 @@
             <div class="funerarias-admin__assign">
               <h6>Asociar usuario</h6>
               <p class="text-muted mb-2">
-                Selecciona una funeraria y asignale un usuario interno.
+                Seleccioná una funeraria y asignale un usuario interno.
               </p>
               <b-form-select
                 v-model="assignFunerariaId"
@@ -109,11 +116,11 @@
               />
               <b-button
                 variant="primary"
-                block
+                class="w-100"
                 :disabled="assigning || !assignFunerariaId || !assignUserId"
                 @click="associateUser"
               >
-                <b-spinner v-if="assigning" small class="mr-2" />
+                <b-spinner v-if="assigning" small class="me-2" />
                 {{ assigning ? 'Asignando...' : 'Asignar usuario' }}
               </b-button>
 
@@ -140,6 +147,7 @@ useHead({ title: 'Administrar funerarias - Hacienda Villa Gesell' })
 
 <script>
 import FunerariasService from '~/service/funerarias.js'
+import { camposApilables, getErrorMessage } from '~/utils/cementerio'
 
 const emptyForm = () => ({
   nombre: '',
@@ -157,7 +165,7 @@ export default {
   },
   data() {
     return {
-      loading: false,
+      loading: true,
       saving: false,
       assigning: false,
       loadError: '',
@@ -172,7 +180,7 @@ export default {
         { key: 'nombre', label: 'Funeraria', sortable: true },
         { key: 'cuit', label: 'CUIT', sortable: true },
         { key: 'responsable', label: 'Responsable' },
-        { key: 'telefono', label: 'Telefono' },
+        { key: 'telefono', label: 'Teléfono' },
         { key: 'activa', label: 'Estado' },
         { key: 'usuarios', label: 'Usuarios' },
         { key: 'acciones', label: '' },
@@ -183,6 +191,9 @@ export default {
     await this.loadData()
   },
   computed: {
+    camposTabla() {
+      return camposApilables(this.fields)
+    },
     canSave() {
       return Boolean(this.form.nombre && this.form.cuit)
     },
@@ -234,7 +245,7 @@ export default {
           this.assignFunerariaId = funerarias[0].id
         }
       } catch (error) {
-        this.loadError = error.message || 'No se pudo cargar la administracion de funerarias.'
+        this.loadError = getErrorMessage(error, 'No se pudo cargar la administración de funerarias.')
       } finally {
         this.loading = false
       }
@@ -254,6 +265,12 @@ export default {
         mail: item.mail,
         activa: item.activa,
       }
+      // En pantallas chicas el formulario queda debajo de la tabla: llevar la vista hasta él.
+      this.$nextTick(() => {
+        if (window.matchMedia('(max-width: 992px)').matches && this.$refs.panelLateral) {
+          this.$refs.panelLateral.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      })
     },
     async saveFuneraria() {
       if (!this.canSave || this.saving) return
@@ -270,7 +287,7 @@ export default {
         this.assignFunerariaId = saved.id
         this.showToast('Funeraria guardada.', { variant: 'success', solid: true })
       } catch (error) {
-        this.showToast(error.message || 'No se pudo guardar la funeraria.', { variant: 'danger', solid: true })
+        this.showToast(getErrorMessage(error, 'No se pudo guardar la funeraria.'), { variant: 'danger', solid: true })
       } finally {
         this.saving = false
       }
@@ -285,7 +302,7 @@ export default {
         this.assignUserId = ''
         this.showToast('Usuario asociado a la funeraria.', { variant: 'success', solid: true })
       } catch (error) {
-        this.showToast(error.message || 'No se pudo asociar el usuario.', { variant: 'danger', solid: true })
+        this.showToast(getErrorMessage(error, 'No se pudo asociar el usuario.'), { variant: 'danger', solid: true })
       } finally {
         this.assigning = false
       }

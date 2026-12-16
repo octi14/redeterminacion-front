@@ -1,34 +1,59 @@
 <template>
   <div class="page main-background">
     <Banner title="Declaración jurada de fallecidos" />
-    <LoadingOverlay :show="loading || enviando" :message="mensajeEspera" />
+    <LoadingOverlay :show="enviando" :message="mensajeEspera" />
 
     <b-container class="py-4">
       <b-alert v-if="loadError" :model-value="true" variant="danger">
         No se pudieron cargar los períodos. {{ loadError }}
       </b-alert>
 
+      <LoadingState v-if="loading && !periodos.length" text="Cargando períodos y declaraciones juradas..." variant="success" size="lg" />
+
       <b-card class="shadow-card mb-4 hero-card">
         <b-row align-v="center">
           <b-col md="8">
             <div class="text-muted mb-1">Funeraria</div>
-            <h2 class="text-success mb-2">{{ funerariaNombre }}</h2>
             <b-form-select
               v-if="esMaster"
               v-model="funerariaSeleccionada"
+              aria-label="Funeraria"
               class="mb-3"
               :options="funerarias"
             />
+            <h2 v-else class="text-success mb-2">{{ funerariaNombre }}</h2>
             <p class="mb-0">
               Administrá los fallecidos y las declaraciones juradas mensuales de la funeraria.
             </p>
           </b-col>
-          <b-col md="4" class="text-md-right mt-3 mt-md-0">
-            <b-button variant="success" size="lg" :to="nuevoFallecidoRoute" :disabled="esMaster && !funerariaSeleccionada">
-              <b-icon-plus-circle class="mr-1" /> Nuevo fallecido
+          <b-col md="4" class="text-md-end mt-3 mt-md-0">
+            <b-button variant="success" size="lg" class="btn-nuevo" :to="nuevoFallecidoRoute" :disabled="nuevoFallecidoDeshabilitado">
+              <i class="bi bi-plus-circle me-1"></i> Nuevo fallecido
             </b-button>
           </b-col>
         </b-row>
+
+        <div v-if="funerariaDatos" class="funeraria-datos mt-3 pt-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <strong class="text-success">Datos de la funeraria</strong>
+            <b-button v-if="puedeEditarDatos" size="sm" variant="outline-success" @click="showFunerariaDatos = true">
+              <i class="bi bi-pencil me-1"></i>{{ datosFaltantes.length ? 'Completar datos' : 'Editar datos' }}
+            </b-button>
+          </div>
+          <b-row>
+            <b-col v-for="campo in camposFuneraria" :key="campo.key" sm="6" lg="4" class="mb-2">
+              <small class="text-muted d-block">{{ campo.label }}</small>
+              <strong v-if="funerariaDatos[campo.key]">{{ funerariaDatos[campo.key] }}</strong>
+              <span v-else class="text-danger">Sin completar</span>
+            </b-col>
+          </b-row>
+        </div>
+
+        <b-alert v-if="datosFaltantes.length" :model-value="true" variant="warning" class="mt-3 mb-0">
+          <strong>Completá los datos de la funeraria antes de cargar fallecidos.</strong>
+          Falta: {{ datosFaltantes.map(campo => campo.label).join(', ') }}.
+          <template v-if="!puedeEditarDatos">Se completan desde "Administrar funerarias".</template>
+        </b-alert>
       </b-card>
 
       <b-alert
@@ -43,8 +68,8 @@
             <strong>La declaración de {{ periodoLabel(periodo) }} está lista para confirmar.</strong>
             Revisá el resumen y adjuntá el comprobante del pago mensual.
           </b-col>
-          <b-col cols="auto">
-            <b-button variant="warning" @click="abrirConfirmacion(periodo)">Revisar y confirmar</b-button>
+          <b-col cols="12" md="auto" class="mt-2 mt-md-0">
+            <b-button variant="warning" class="w-100" @click="abrirConfirmacion(periodo)">Revisar y confirmar</b-button>
           </b-col>
         </b-row>
       </b-alert>
@@ -58,47 +83,53 @@
             </div>
           </b-col>
           <b-col cols="auto">
-            <b-badge variant="success" pill>Abierto</b-badge>
+            <b-badge variant="success" pill class="estado-badge">Abierto</b-badge>
           </b-col>
         </b-row>
         <PeriodSummary :periodo="periodoAbierto" />
-        <b-row class="mt-3">
-          <b-col md="6">
-            <b-form-group label="Buscar fallecido">
-              <b-form-input v-model="fallecidosBusqueda" placeholder="Nombre, apellido o documento" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Sepultura">
-              <b-form-select v-model="fallecidosSepultura" :options="sepulturaFilterOptions" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Condición">
-              <b-form-select v-model="fallecidosCondicion" :options="condicionFilterOptions" />
-            </b-form-group>
-          </b-col>
-        </b-row>
+        <div v-if="(periodoAbierto.fallecidos || []).length" class="filtros-listado mt-3">
+          <b-row>
+            <b-col md="6">
+              <b-form-group label-for="fallecidos-busqueda">
+                <template #label><i class="bi bi-search"></i> Buscar fallecido</template>
+                <b-form-input id="fallecidos-busqueda" v-model="fallecidosBusqueda" placeholder="Ingresá nombre, apellido o documento" />
+              </b-form-group>
+            </b-col>
+            <b-col cols="6" md="3">
+              <b-form-group label-for="fallecidos-sepultura">
+                <template #label><i class="bi bi-funnel-fill"></i> Sepultura</template>
+                <b-form-select id="fallecidos-sepultura" v-model="fallecidosSepultura" :options="sepulturaFilterOptions" />
+              </b-form-group>
+            </b-col>
+            <b-col cols="6" md="3">
+              <b-form-group label-for="fallecidos-condicion">
+                <template #label><i class="bi bi-funnel-fill"></i> Condición</template>
+                <b-form-select id="fallecidos-condicion" v-model="fallecidosCondicion" :options="condicionFilterOptions" />
+              </b-form-group>
+            </b-col>
+          </b-row>
+        </div>
         <b-table
-          class="mt-3"
-          responsive
-          striped
-          hover
+          stacked="md"
+          head-row-variant="warning"
+          class="table-cabecera-interna mt-2"
           :items="fallecidosPaginados"
-          :fields="fallecidosFields"
+          :fields="camposFallecidos"
           empty-text="Todavía no hay fallecidos cargados en este período."
           show-empty
         >
           <template #cell(nombre)="row">{{ nombreFallecido(row.item) }}</template>
           <template #cell(tipoSepultura)="row">{{ sepulturaLabel(row.item.tipoSepultura) }}</template>
           <template #cell(importe)="row">
-            <b-badge v-if="row.item.condicionPago === 'EXENTO'" variant="info">Exento</b-badge>
+            <b-badge v-if="row.item.condicionPago === 'EXENTO'" variant="info" class="estado-badge">Exento</b-badge>
             <span v-else>{{ moneda(row.item.precioAplicado) }}</span>
           </template>
           <template #cell(acciones)="row">
-            <b-button size="sm" variant="link" class="text-primary" title="Editar" aria-label="Editar" :to="`/cementerio/certificado_defuncion/form?id=${row.item.id || row.item._id}`">
-              <b-icon-pencil />
-            </b-button>
+            <div class="acciones-fila">
+              <b-button size="sm" variant="outline-secondary" title="Editar" aria-label="Editar" :to="`/cementerio/certificado_defuncion/form?id=${row.item.id || row.item._id}`">
+                <i class="bi bi-pen"></i>
+              </b-button>
+            </div>
           </template>
         </b-table>
         <ListPagination v-model="fallecidosPage" :total-rows="fallecidosFiltrados.length" :per-page="perPage" />
@@ -106,48 +137,60 @@
 
       <b-card class="shadow-card">
         <h3 class="text-success mb-3">Declaraciones anteriores</h3>
-        <b-row>
-          <b-col md="6">
-            <b-form-group label="Buscar declaración">
-              <b-form-input v-model="periodosBusqueda" placeholder="Funeraria, mes o año" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Estado">
-              <b-form-select v-model="periodosEstado" :options="periodoEstadoOptions" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Año">
-              <b-form-select v-model="periodosAnio" :options="periodoAnioOptions" />
-            </b-form-group>
-          </b-col>
-        </b-row>
+        <div v-if="periodosAnteriores.length" class="filtros-listado">
+          <b-row>
+            <b-col md="6">
+              <b-form-group label-for="periodos-busqueda">
+                <template #label><i class="bi bi-search"></i> Buscar declaración</template>
+                <b-form-input id="periodos-busqueda" v-model="periodosBusqueda" placeholder="Ingresá funeraria, mes o año" />
+              </b-form-group>
+            </b-col>
+            <b-col cols="6" md="3">
+              <b-form-group label-for="periodos-estado">
+                <template #label><i class="bi bi-funnel-fill"></i> Estado</template>
+                <b-form-select id="periodos-estado" v-model="periodosEstado" :options="periodoEstadoOptions" />
+              </b-form-group>
+            </b-col>
+            <b-col cols="6" md="3">
+              <b-form-group label-for="periodos-anio">
+                <template #label><i class="bi bi-funnel-fill"></i> Año</template>
+                <b-form-select id="periodos-anio" v-model="periodosAnio" :options="periodoAnioOptions" />
+              </b-form-group>
+            </b-col>
+          </b-row>
+        </div>
         <b-table
-          responsive
-          hover
+          stacked="md"
+          head-row-variant="warning"
+          class="table-cabecera-interna"
           :items="periodosPaginados"
-          :fields="periodosFields"
+          :fields="camposPeriodos"
+          :busy="loading"
           empty-text="No hay declaraciones anteriores."
           show-empty
         >
+          <template #table-busy>
+            <LoadingState text="Cargando..." variant="primary" />
+          </template>
           <template #cell(periodo)="row">{{ periodoLabel(row.item) }}</template>
           <template #cell(funeraria)="row">{{ row.item.funeraria && row.item.funeraria.nombre || funerariaNombre }}</template>
           <template #cell(total)="row">{{ moneda(row.item.total) }}</template>
           <template #cell(estado)="row">
-            <b-badge :variant="statusVariant(row.item.estado)">{{ estadoLabel(row.item.estado) }}</b-badge>
+            <b-badge :variant="statusVariant(row.item.estado)" class="estado-badge">{{ estadoLabel(row.item.estado) }}</b-badge>
           </template>
           <template #cell(acciones)="row">
-            <b-button size="sm" variant="link" class="text-primary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetallePeriodo(row.item)">
-              <b-icon-search />
-            </b-button>
+            <div class="acciones-fila">
+              <b-button size="sm" variant="outline-secondary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetallePeriodo(row.item)">
+                <i class="bi bi-eye"></i>
+              </b-button>
+            </div>
           </template>
         </b-table>
         <ListPagination v-model="periodosPage" :total-rows="periodosFiltrados.length" :per-page="perPage" />
       </b-card>
     </b-container>
 
-    <b-modal v-model="showConfirmacion" title="Confirmar declaración jurada" size="lg" hide-footer>
+    <b-modal v-model="showConfirmacion" title="Confirmar declaración jurada" title-class="text-light" header-bg-variant="success" size="lg" centered hide-footer>
       <template v-if="periodoSeleccionado">
         <p>
           Al confirmar, el período <strong>{{ periodoLabel(periodoSeleccionado) }}</strong> quedará bloqueado
@@ -162,16 +205,17 @@
             placeholder="Seleccioná un archivo"
           />
         </b-form-group>
-        <div class="text-right">
+        <div class="btn-container mt-3">
           <b-button variant="secondary" :disabled="enviando" @click="showConfirmacion = false">Cancelar</b-button>
           <b-button variant="success" :disabled="!comprobanteMensual || enviando" @click="confirmarPeriodo">
-            <b-spinner v-if="enviando" small class="mr-2" />
+            <b-spinner v-if="enviando" small class="me-2" />
             {{ enviando ? 'Confirmando...' : 'Confirmar período' }}
           </b-button>
         </div>
       </template>
     </b-modal>
     <DeclarationDetailModal v-model="showDetallePeriodo" :periodo="periodoDetalle" />
+    <FunerariaDatosModal v-model="showFunerariaDatos" :funeraria="funerariaDatos" @guardado="cargar" />
   </div>
 </template>
 
@@ -184,25 +228,31 @@ definePageMeta({
 
 <script>
 import { TIPOS_SEPULTURA, ESTADOS_PERIODO } from '~/config/cementerio'
-import { formatCurrency, formatPeriodLabel, getStatusVariant } from '~/utils/cementerio'
+import {
+  CAMPOS_FUNERARIA, camposApilables, formatCurrency, formatPeriodLabel, funerariaFaltantes, getErrorMessage, getStatusLabel, getStatusVariant,
+} from '~/utils/cementerio'
 import PeriodSummary from '~/components/cementerio/PeriodSummary.vue'
 import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeclarationDetailModal from '~/components/cementerio/DeclarationDetailModal.vue'
+import FunerariaDatosModal from '~/components/cementerio/FunerariaDatosModal.vue'
 
 export default {
-  components: { PeriodSummary, LoadingOverlay, ListPagination, DeclarationDetailModal },
+  components: { PeriodSummary, LoadingOverlay, ListPagination, DeclarationDetailModal, FunerariaDatosModal },
   setup() {
     const { showToast } = useProjectToast()
     return { showToast }
   },
   data() {
     return {
-      loading: false,
+      loading: true,
       loadError: '',
       funerariaSeleccionada: '',
       showConfirmacion: false,
       showDetallePeriodo: false,
+      showFunerariaDatos: false,
+      avisoDatosMostrado: false,
+      camposFuneraria: CAMPOS_FUNERARIA,
       periodoSeleccionado: null,
       periodoDetalle: null,
       comprobanteMensual: null,
@@ -227,13 +277,19 @@ export default {
         { key: 'periodo', label: 'Período' },
         { key: 'funeraria', label: 'Funeraria' },
         { key: 'cantidadFallecidos', label: 'Fallecidos' },
-        { key: 'total', label: 'Total' },
+        { key: 'total', label: 'Total declarado' },
         { key: 'estado', label: 'Estado' },
         { key: 'acciones', label: '' },
       ],
     }
   },
   computed: {
+    camposFallecidos() {
+      return camposApilables(this.fallecidosFields)
+    },
+    camposPeriodos() {
+      return camposApilables(this.periodosFields)
+    },
     esMaster() {
       return this.$can('cementerio.admin')
     },
@@ -323,6 +379,23 @@ export default {
       const periodo = this.periodoAbierto || this.periodos[0]
       return periodo && periodo.funeraria && periodo.funeraria.nombre || 'Funeraria sin asignar'
     },
+    // Quien administra ve la funeraria elegida (viene con cada período); la funeraria ve la suya.
+    funerariaDatos() {
+      if (this.esMaster) {
+        const periodo = this.periodoAbierto || this.periodos[0]
+        return (periodo && periodo.funeraria) || null
+      }
+      return useCementerioStore().miFuneraria
+    },
+    datosFaltantes() {
+      return this.funerariaDatos ? funerariaFaltantes(this.funerariaDatos) : []
+    },
+    puedeEditarDatos() {
+      return !this.esMaster && this.$can('cementerio.update')
+    },
+    nuevoFallecidoDeshabilitado() {
+      return (this.esMaster && !this.funerariaSeleccionada) || this.datosFaltantes.length > 0
+    },
     nuevoFallecidoRoute() {
       return this.esMaster
         ? { path: '/cementerio/certificado_defuncion/form', query: { funerariaId: this.funerariaSeleccionada } }
@@ -382,9 +455,23 @@ export default {
           this.funerariaSeleccionada = this.funerarias[0].value
         }
       } catch (error) {
-        this.loadError = error.message || 'No se pudieron cargar los períodos.'
+        this.loadError = getErrorMessage(error, 'No se pudieron cargar los períodos.')
       } finally {
         this.loading = false
+      }
+      await this.cargarDatosFuneraria()
+    },
+    // Los datos de la funeraria se piden antes de cargar fallecidos: si faltan, se abre la ventana para completarlos.
+    async cargarDatosFuneraria() {
+      if (this.esMaster) return
+      try {
+        await useCementerioStore().getMiFuneraria()
+      } catch (error) {
+        return // el panel de datos es informativo; el servidor igual valida al cargar un fallecido
+      }
+      if (this.datosFaltantes.length && this.puedeEditarDatos && !this.avisoDatosMostrado) {
+        this.avisoDatosMostrado = true
+        this.showFunerariaDatos = true
       }
     },
     notify(message, variant = 'success') {
@@ -406,9 +493,7 @@ export default {
     sepulturaLabel(value) {
       return (TIPOS_SEPULTURA.find(tipo => tipo.value === value) || {}).text || value
     },
-    estadoLabel(estado) {
-      return String(estado || '').replaceAll('_', ' ').toLowerCase()
-    },
+    estadoLabel: getStatusLabel,
     abrirConfirmacion(periodo) {
       this.periodoSeleccionado = periodo
       this.comprobanteMensual = null
@@ -444,7 +529,7 @@ export default {
         this.notify('El período fue confirmado y enviado a Recaudaciones.')
         await this.cargar()
       } catch (error) {
-        this.notify(error.message || 'No se pudo confirmar el período.', 'danger')
+        this.notify(getErrorMessage(error, 'No se pudo confirmar el período.'), 'danger')
       } finally {
         this.enviando = false
       }
@@ -455,5 +540,9 @@ export default {
 
 <style scoped>
 .hero-card { border-left: 5px solid #19a02d; }
-.badge { font-size: 0.85rem; text-transform: capitalize; }
+.funeraria-datos { border-top: 1px solid #e3ebe5; }
+.btn-nuevo { width: 100%; }
+@media (min-width: 768px) {
+  .btn-nuevo { width: auto; }
+}
 </style>

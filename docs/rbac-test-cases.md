@@ -20,6 +20,8 @@ Crear o usar estos usuarios de prueba:
 | Cementerio funeraria jefe | rol `cementerio_funeraria_jefe` |
 | Cementerio revision | rol `cementerio_review` |
 | Cementerio admin | rol `cementerio_admin` |
+| Cementerio personal jefe (libro) | rol `cementerio_personal_jefe`: lo mismo que `cementerio_personal` más `cementerio.libro.espacios`, que habilita "Actualizar espacios" en `/cementerio/libro` y `POST /cementerio/libro/espacios/ajustes` (sin ese permiso la API devuelve 403 y la pantalla solo muestra "Historial de ajustes") |
+| Cementerio personal (libro) | rol `cementerio_personal`: `cementerio.libro.read` + `cementerio.libro.write`. Solo accede a `/cementerio/libro`; las pantallas de funerarias, solicitudes y configuraciones lo redirigen a `/`. Las APIs `/cementerio/libro/*` devuelven 403 a usuarios sin esos permisos |
 | Compras | rol `compras` |
 | Compras jefe | rol `compras_jefe` |
 | Hacienda jefe | rol `hacienda_jefe` |

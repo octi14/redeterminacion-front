@@ -19,11 +19,19 @@
   "id": "funeraria-id",
   "nombre": "Casa funeraria",
   "cuit": "CUIT",
+  "responsable": "Nombre del responsable de la funeraria",
+  "telefono": "2255000000",
+  "mail": "contacto@funeraria.com",
   "usuarios": ["usuario-id"],
   "responsableCierreUsuarioId": null,
   "activa": true
 }
 ```
+
+`nombre`, `cuit`, `responsable`, `telefono` y `mail` deben estar completos **antes de cargar fallecidos**: si falta alguno,
+`POST /cementerio/certificadosDefuncion` responde `409` con `code: "FUNERARIA_DATOS_INCOMPLETOS"` y la lista `faltantes`.
+El nombre y el CUIT los define el municipio; la funeraria completa el resto desde `PUT /cementerio/funerarias/mia`.
+Cada período expone estos datos en `funeraria` para que Recaudaciones los vea junto con los del responsable de cada óbito.
 
 ### Fallecido
 
@@ -32,13 +40,36 @@
   "funerariaId": "funeraria-id",
   "periodoId": "periodo-id",
   "obito": {},
-  "tipoSepultura": "economico",
-  "precioAplicado": 1000,
+  "responsableObito": {
+    "tipoDocumento": "DNI",
+    "numeroDocumento": "30123456",
+    "nombre": "Nombre y apellido",
+    "telefono": "2255000000",
+    "mail": "responsable@mail.com",
+    "pais": "AR",
+    "provincia": "Buenos Aires",
+    "ciudad": "Villa Gesell",
+    "codigoPostal": "7165",
+    "direccion": "Avenida 3 N° 820"
+  },
+  "tipoSepultura": "urna",
+  "precioAplicado": 3000,
   "condicionPago": "PAGO",
   "estadoRevisionPago": "PENDIENTE",
   "documentos": {}
 }
 ```
+
+`responsableObito` son los datos de la persona responsable del óbito (no de la funeraria). Antes se guardaban en `funeraria`
+(y con `cuit` en lugar de tipo/nro de documento); `scripts/migrateResponsableObito.js` mueve y convierte los certificados existentes.
+Todos los campos son obligatorios en el alta y al editar el responsable:
+
+- `tipoDocumento`: `DNI` (7-8 dígitos), `CUIT/CUIL` (11 dígitos) o `Pasaporte` (6-15 letras/números). `numeroDocumento` se valida según el tipo.
+- `pais`: código ISO 3166-1 alpha-2 (`AR`, `UY`, `ES`…); la lista está en `Redeterminacion/config/cementerioResponsable.js` y en `config/cementerio.js` del front.
+- `provincia`: solo para `pais: "AR"` (obligatoria, una de las 24 jurisdicciones); para cualquier otro país no se informa y el servidor la rechaza.
+- `codigoPostal`: para Argentina 4 a 8 letras o números; para el resto, 2 a 12 letras, números, espacios o guiones.
+
+Los certificados anteriores al domicilio no tienen `provincia`/`ciudad`/`codigoPostal`/`direccion`: se completan al editarlos.
 
 `condicionPago` admite `PAGO` y `EXENTO`. Ambos requieren comprobante. Los exentos no suman al total mensual.
 
@@ -66,6 +97,8 @@ Estados de período: `ABIERTO`, `PENDIENTE_CONFIRMACION`, `EN_PROCESO`, `APROBAD
 
 ```text
 GET  /cementerio/funerarias
+GET  /cementerio/funerarias/mia
+PUT  /cementerio/funerarias/mia
 POST /cementerio/funerarias
 PUT  /cementerio/funerarias/:id
 PUT  /cementerio/funerarias/:id/usuarios/:userId

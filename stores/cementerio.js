@@ -7,6 +7,8 @@ export const useCementerioStore = defineStore('cementerio', {
     all: [],
     periodos: [],
     periodo: null,
+    cupos: {},
+    miFuneraria: null,
   }),
 
   actions: {
@@ -15,6 +17,24 @@ export const useCementerioStore = defineStore('cementerio', {
     },
     setSingle(item) {
       this.single = item
+    },
+    setCupos(data) {
+      this.cupos = data || {}
+    },
+    async getMiFuneraria() {
+      this.miFuneraria = await CementerioService.getMiFuneraria(useApi())
+      return this.miFuneraria
+    },
+
+    async actualizarMiFuneraria(datos) {
+      this.miFuneraria = await CementerioService.updateMiFuneraria(useApi(), datos)
+      return this.miFuneraria
+    },
+
+    async getCupos() {
+      const cupos = await CementerioService.getCupos(useApi())
+      this.setCupos(cupos)
+      return cupos
     },
     setPeriodos(list) {
       this.periodos = list
@@ -31,6 +51,11 @@ export const useCementerioStore = defineStore('cementerio', {
     async getSingle({ id }) {
       const found = await CementerioService.getSingle(useApi(), { id })
       this.setSingle(found)
+      return found
+    },
+
+    async getDocumentos({ id }) {
+      return await CementerioService.getDocumentos(useApi(), { id })
     },
 
     async create({ certificado }) {

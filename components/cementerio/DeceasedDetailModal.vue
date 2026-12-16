@@ -1,5 +1,5 @@
 <template>
-  <b-modal :model-value="modelValue" size="lg" title="Detalle del fallecido y comprobante" hide-footer @update:model-value="$emit('update:modelValue', $event)">
+  <b-modal :model-value="modelValue" size="lg" title="Detalle del fallecido y comprobante" title-class="text-light" header-bg-variant="success" centered scrollable hide-footer @update:model-value="$emit('update:modelValue', $event)">
     <template v-if="fallecido">
       <b-row>
         <b-col md="6"><Detail label="Fallecido" :value="nombreFallecido" /></b-col>
@@ -10,20 +10,20 @@
         <b-col md="6"><Detail label="Importe" :value="importe" /></b-col>
         <b-col md="6">
           <Detail label="Estado de revisión">
-            <b-badge :variant="statusVariant(fallecido.estadoRevisionPago || 'PENDIENTE')">
+            <b-badge :variant="statusVariant(fallecido.estadoRevisionPago || 'PENDIENTE')" class="estado-badge">
               {{ estadoLabel(fallecido.estadoRevisionPago || 'PENDIENTE') }}
             </b-badge>
           </Detail>
         </b-col>
         <b-col md="6">
           <Detail label="Comprobante de pago o exención">
-            <FilePreview v-if="comprobanteUrl" :url="comprobanteUrl" title="Comprobante de pago o exencion" />
+            <FilePreview v-if="comprobanteUrl" :url="comprobanteUrl" title="Comprobante de pago o exención" />
             <span v-else class="text-muted">Sin archivo</span>
           </Detail>
         </b-col>
         <b-col md="6">
-          <Detail label="Certificado de defuncion">
-            <FilePreview v-if="certificadoDefuncionUrl" :url="certificadoDefuncionUrl" title="Certificado de defuncion" icon="file-earmark-medical" />
+          <Detail label="Certificado de defunción">
+            <FilePreview v-if="certificadoDefuncionUrl" :url="certificadoDefuncionUrl" title="Certificado de defunción" icon="file-earmark-medical" />
             <span v-else class="text-muted">Sin archivo</span>
           </Detail>
         </b-col>
@@ -31,7 +31,20 @@
           <Detail label="Observación de revisión" :value="fallecido.observacionRevisionPago" />
         </b-col>
       </b-row>
-      <div class="text-right mt-3">
+
+      <h5 class="text-success mt-2">Responsable del óbito</h5>
+      <b-row>
+        <b-col md="6"><Detail label="Nombre" :value="responsable.nombre" /></b-col>
+        <b-col md="6"><Detail label="Documento" :value="documentoResponsable" /></b-col>
+        <b-col md="6"><Detail label="Teléfono" :value="responsable.telefono" /></b-col>
+        <b-col md="6"><Detail label="Correo electrónico" :value="responsable.mail" /></b-col>
+        <b-col md="6"><Detail label="País" :value="paisResponsable" /></b-col>
+        <b-col md="6" v-if="responsable.provincia"><Detail label="Provincia" :value="responsable.provincia" /></b-col>
+        <b-col md="6"><Detail label="Ciudad" :value="responsable.ciudad" /></b-col>
+        <b-col md="6"><Detail label="Código postal" :value="responsable.codigoPostal" /></b-col>
+        <b-col md="6"><Detail label="Dirección" :value="responsable.direccion" /></b-col>
+      </b-row>
+      <div class="btn-container mt-3">
         <b-button variant="secondary" @click="$emit('update:modelValue', false)">Cerrar</b-button>
       </div>
     </template>
@@ -40,7 +53,7 @@
 
 <script>
 import { TIPOS_SEPULTURA } from '~/config/cementerio'
-import { formatCurrency, getStatusVariant } from '~/utils/cementerio'
+import { formatCurrency, getStatusLabel, getStatusVariant, nombrePais } from '~/utils/cementerio'
 import Detail from '~/components/cementerio/DetailField.vue'
 import FilePreview from '~/components/common/FilePreview.vue'
 
@@ -52,6 +65,19 @@ export default {
     fallecido: { type: Object, default: null },
   },
   computed: {
+    responsable() {
+      return (this.fallecido && this.fallecido.responsableObito) || {}
+    },
+    paisResponsable() {
+      // Los certificados anteriores al país solo tenían domicilios argentinos (con provincia).
+      return nombrePais(this.responsable.pais || (this.responsable.provincia ? 'AR' : ''))
+    },
+    documentoResponsable() {
+      const r = this.responsable
+      // `cuit` es el formato anterior a tipo/nro de documento.
+      if (!r.numeroDocumento && r.cuit) return `CUIT/CUIL ${r.cuit}`
+      return [r.tipoDocumento, r.numeroDocumento].filter(Boolean).join(' ')
+    },
     nombreFallecido() {
       const obito = this.fallecido && this.fallecido.obito || {}
       return [obito.apellido, obito.nombre].filter(Boolean).join(', ')
@@ -86,9 +112,7 @@ export default {
   },
   methods: {
     statusVariant: getStatusVariant,
-    estadoLabel(value) {
-      return String(value || '').replaceAll('_', ' ').toLowerCase()
-    },
+    estadoLabel: getStatusLabel,
   },
 }
 </script>

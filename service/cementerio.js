@@ -4,12 +4,12 @@ const formatFile = (res) => ({
   id: res._id,
   estado: res.estado,
   createdAt: new Date(res.createdAt).toLocaleDateString('es-AR'),
-  funeraria: res.funeraria,
+  responsableObito: res.responsableObito,
   obito: res.obito,
-  // Campos planos útiles para listados
-  cuit: res.funeraria && res.funeraria.cuit,
-  mail: res.funeraria && res.funeraria.mail,
-  responsable: res.funeraria && res.funeraria.responsable,
+  tipoSepultura: res.tipoSepultura,
+  condicionPago: res.condicionPago,
+  precioAplicado: res.precioAplicado,
+  estadoRevisionPago: res.estadoRevisionPago,
 });
 
 export default {
@@ -35,6 +35,17 @@ export default {
   },
   delete: async (axios, { id }) => {
     return await axios.$delete(`/cementerio/certificadosDefuncion/${id}`);
+  },
+
+  getMiFuneraria: async (axios) => {
+    return unwrapData(await axios.$get('/cementerio/funerarias/mia'));
+  },
+  updateMiFuneraria: async (axios, { responsable, telefono, mail }) => {
+    return unwrapData(await axios.$put('/cementerio/funerarias/mia', { responsable, telefono, mail }));
+  },
+
+  getCupos: async (axios) => {
+    return unwrapData(await axios.$get('/cementerio/certificadosDefuncion/cupos'));
   },
 
   getPeriodos: async (axios) => {

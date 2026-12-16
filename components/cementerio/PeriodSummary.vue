@@ -19,7 +19,7 @@
       </div>
     </b-col>
     <b-col cols="12" class="mt-2">
-      <b-table small responsive :items="detalle" :fields="fields" show-empty empty-text="Sin ingresos">
+      <b-table small responsive head-row-variant="warning" class="table-cabecera-interna mb-0" :items="detalle" :fields="fields" show-empty empty-text="Sin ingresos">
         <template #cell(total)="row">{{ moneda(row.item.total) }}</template>
       </b-table>
     </b-col>
@@ -79,5 +79,6 @@ export default {
   flex-direction: column;
   padding: 1rem;
 }
+.summary-box small { color: #666; }
 .summary-box strong { color: #0c681a; font-size: 1.35rem; }
 </style>

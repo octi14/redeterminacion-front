@@ -8,13 +8,13 @@
       :block="buttonBlock"
       @click="show = true"
     >
-      <b-icon :icon="icon" :font-scale="fontScale" />
+      <i :class="`bi bi-${icon}`" :style="{ fontSize: `${fontScale}em` }"></i>
     </b-button>
 
     <b-modal v-model="show" size="xl" :title="title" hide-footer body-class="file-preview__modal-body">
       <div :class="['file-preview__content', { 'file-preview__content--zoomed': isImage && zoomLevel > 1 }]">
         <div v-if="cannotPreview" class="file-preview__empty-state">
-          <b-icon-file-earmark-arrow-down class="file-preview__empty-icon" />
+          <i class="bi bi-file-earmark-arrow-down file-preview__empty-icon"></i>
           <h5>No se puede previsualizar este formato en el navegador</h5>
           <p>
             Esto no significa que el archivo esté mal cargado ni que el contribuyente haya enviado documentación inválida.
@@ -36,20 +36,20 @@
         <div class="file-preview__actions">
           <b-button-group v-if="isImage" size="sm" class="file-preview__zoom-controls">
             <b-button variant="outline-secondary" :disabled="zoomLevel <= minZoom" title="Alejar imagen" @click="zoomOut">
-              <b-icon-dash />
+              <i class="bi bi-dash"></i>
             </b-button>
             <b-button variant="outline-secondary" disabled class="file-preview__zoom-value">
               {{ zoomPercent }}
             </b-button>
             <b-button variant="outline-secondary" :disabled="zoomLevel >= maxZoom" title="Acercar imagen" @click="zoomIn">
-              <b-icon-plus />
+              <i class="bi bi-plus"></i>
             </b-button>
             <b-button variant="outline-secondary" :disabled="zoomLevel === 1" title="Restablecer zoom" @click="resetZoom">
-              <b-icon-arrow-counterclockwise />
+              <i class="bi bi-arrow-counterclockwise"></i>
             </b-button>
           </b-button-group>
           <b-button variant="success" :href="previewUrl" target="_blank" :download="downloadName">
-            <b-icon-download class="mr-1" />
+            <i class="bi bi-download mr-1"></i>
             Descargar
           </b-button>
         </div>

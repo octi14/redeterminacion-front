@@ -1,0 +1,348 @@
+<template>
+  <b-modal
+    :model-value="modelValue"
+    :title="titulo"
+    size="xl"
+    title-class="text-light"
+    header-bg-variant="success"
+    centered
+    scrollable
+    no-close-on-backdrop
+    @update:model-value="$emit('update:modelValue', $event)"
+  >
+    <div ref="alertas">
+      <b-alert v-if="error" :model-value="true" variant="danger">{{ error }}</b-alert>
+
+      <b-alert v-if="candidatos.length" :model-value="true" variant="warning">
+        <strong>Ya hay óbitos con un apellido y nombre parecidos.</strong>
+        Revisá que no sea la misma persona antes de continuar:
+        <ul class="mb-2 mt-2">
+          <li v-for="candidato in candidatos" :key="candidato.id">
+            {{ candidato.apellido }}, {{ candidato.nombre }} · Nº de orden {{ candidato.numeroOrden }} · Foja {{ candidato.foja }}
+          </li>
+        </ul>
+        <b-button size="sm" variant="warning" :disabled="enviando" @click="enviar(true)">
+          Es otra persona, continuar
+        </b-button>
+      </b-alert>
+    </div>
+
+    <!-- Elección del óbito (traslado, exhumación y observación) -->
+    <section v-if="!esInhumacion" class="mb-4">
+      <h5 class="text-success">Óbito</h5>
+
+      <ObitoSelector v-if="modo === 'buscar'" @seleccionar="seleccionar" @no-registrado="marcarNoRegistrado" />
+
+      <div v-else-if="modo === 'registrado'" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <strong>{{ nombreCompleto(obitoSeleccionado.fallecido) }}</strong>
+          <b-badge class="ms-2" :variant="estadoInfo(obitoSeleccionado.estado).variant">
+            {{ estadoInfo(obitoSeleccionado.estado).text }}
+          </b-badge>
+          <small class="text-muted d-block">Óbito ya registrado: los datos se muestran sin posibilidad de edición.</small>
+        </div>
+        <b-button v-if="!obitoInicial" size="sm" variant="outline-secondary" @click="volverABuscar">Cambiar óbito</b-button>
+      </div>
+
+      <div v-else class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <b-alert :model-value="true" variant="info" class="mb-0 flex-grow-1">
+          <strong>Óbito no registrado.</strong> Completá los datos tal como figuran en el libro en papel.
+          Al guardar, el óbito se da de alta junto con este movimiento.
+        </b-alert>
+        <b-button size="sm" variant="outline-secondary" @click="volverABuscar">Volver a buscar</b-button>
+      </div>
+
+      <b-alert v-if="bloqueo" :model-value="true" variant="danger" class="mt-3 mb-0">{{ bloqueo }}</b-alert>
+    </section>
+
+    <template v-if="modo !== 'buscar'">
+      <section class="mb-4">
+        <h5 class="text-success">Datos del óbito</h5>
+        <ObitoFields
+          v-model="form.obito"
+          :disabled="modo === 'registrado'"
+          :exigir-fecha-fallecimiento="esInhumacion"
+          :sugerencia-numero-orden="esInhumacion ? sugerenciaNumeroOrden : null"
+        />
+      </section>
+
+      <!-- Inhumación: sepultura de destino -->
+      <section v-if="esInhumacion" class="mb-4">
+        <h5 class="text-success">Sepultura</h5>
+        <UbicacionFields v-model="form.ubicacionHacia" :espacios="espacios" />
+      </section>
+
+      <!-- Ubicación actual / de origen de un óbito existente o no registrado -->
+      <section v-if="!esInhumacion && mostrarUbicacionOrigen" class="mb-4">
+        <h5 class="text-success">{{ tituloUbicacionOrigen }}</h5>
+        <UbicacionFields v-model="form.ubicacionDesde" :disabled="modo === 'registrado'" />
+      </section>
+      <b-alert v-else-if="!esInhumacion && modo === 'registrado'" :model-value="true" variant="secondary" class="mb-4">
+        El óbito no tiene una ubicación actual dentro del cementerio.
+      </b-alert>
+
+      <!-- Traslado: destino -->
+      <section v-if="tipo === 'TRASLADO'" class="mb-4">
+        <h5 class="text-success">Destino del traslado</h5>
+        <div class="mb-3 d-flex gap-4">
+          <b-form-radio v-model="form.destinoTipo" name="destino-tipo" value="interno">Dentro del cementerio</b-form-radio>
+          <b-form-radio v-model="form.destinoTipo" name="destino-tipo" value="externo">Fuera del cementerio</b-form-radio>
+        </div>
+        <UbicacionFields v-if="form.destinoTipo === 'interno'" v-model="form.ubicacionHacia" :espacios="espacios" />
+        <b-form-group v-else label="Destino *" label-for="movimiento-destino-externo">
+          <b-form-input
+            id="movimiento-destino-externo"
+            v-model="form.destinoExterno"
+            maxlength="300"
+            placeholder="Ej: Cementerio de Dolores, Dolores"
+          />
+        </b-form-group>
+      </section>
+
+      <section>
+        <h5 class="text-success">Movimiento</h5>
+        <b-row>
+          <b-col md="4" class="mb-2">
+            <b-form-group :label="etiquetaFecha" label-for="movimiento-fecha">
+              <b-form-input id="movimiento-fecha" v-model="form.fecha" type="date" />
+              <small v-if="tipo === 'OBSERVACION'" class="text-muted">Si lo dejás vacío se usa la fecha de hoy.</small>
+            </b-form-group>
+          </b-col>
+          <b-col md="8" class="mb-2">
+            <b-form-group :label="tipo === 'OBSERVACION' ? 'Observación *' : 'Observaciones'" label-for="movimiento-observaciones">
+              <b-form-textarea id="movimiento-observaciones" v-model="form.observaciones" rows="3" maxlength="1000" />
+            </b-form-group>
+          </b-col>
+        </b-row>
+      </section>
+    </template>
+
+    <template #footer>
+      <div class="btn-container w-100">
+        <b-button variant="secondary" :disabled="enviando" @click="$emit('update:modelValue', false)">Cancelar</b-button>
+        <b-button variant="success" :disabled="!puedeEnviar" @click="enviar(false)">
+          <b-spinner v-if="enviando" small class="me-2" />
+          {{ enviando ? 'Guardando...' : 'Guardar' }}
+        </b-button>
+      </div>
+    </template>
+  </b-modal>
+</template>
+
+<script>
+import ObitoFields from '~/components/cementerio/libro/ObitoFields.vue'
+import ObitoSelector from '~/components/cementerio/libro/ObitoSelector.vue'
+import UbicacionFields from '~/components/cementerio/libro/UbicacionFields.vue'
+import { ESTADOS_OBITO } from '~/config/cementerioLibro'
+import { getErrorMessage } from '~/utils/cementerio'
+import { emptyObito, emptyUbicacion, nombreCompleto, obitoToForm, ubicacionToForm } from '~/utils/cementerioLibro'
+
+const TITULOS = {
+  INHUMACION: 'Registrar inhumación',
+  TRASLADO: 'Registrar traslado',
+  EXHUMACION: 'Registrar exhumación',
+  OBSERVACION: 'Registrar observación',
+}
+
+const formVacio = () => ({
+  fecha: '',
+  obito: emptyObito(),
+  ubicacionDesde: emptyUbicacion(),
+  ubicacionHacia: emptyUbicacion(),
+  destinoTipo: 'interno',
+  destinoExterno: '',
+  observaciones: '',
+})
+
+export default {
+  components: { ObitoFields, ObitoSelector, UbicacionFields },
+  emits: ['update:modelValue', 'registrado'],
+  props: {
+    modelValue: { type: Boolean, default: false },
+    tipo: { type: String, default: 'INHUMACION' },
+    obitoInicial: { type: Object, default: null },
+  },
+  setup() {
+    const { showToast } = useProjectToast()
+    return { showToast }
+  },
+  data: () => ({
+    modo: 'buscar', // buscar | registrado | nuevo
+    obitoSeleccionado: null,
+    form: formVacio(),
+    sugerenciaNumeroOrden: null,
+    espacios: null,
+    enviando: false,
+    error: '',
+    candidatos: [],
+  }),
+  computed: {
+    titulo() {
+      return TITULOS[this.tipo] || 'Registrar movimiento'
+    },
+    esInhumacion() {
+      return this.tipo === 'INHUMACION'
+    },
+    etiquetaFecha() {
+      const etiquetas = {
+        INHUMACION: 'Fecha de inhumación *',
+        TRASLADO: 'Fecha del traslado *',
+        EXHUMACION: 'Fecha de exhumación *',
+        OBSERVACION: 'Fecha',
+      }
+      return etiquetas[this.tipo]
+    },
+    tituloUbicacionOrigen() {
+      if (this.tipo === 'TRASLADO') return 'Ubicación de origen'
+      if (this.tipo === 'EXHUMACION') return 'Sepultura de la que se exhuma'
+      return 'Ubicación actual'
+    },
+    mostrarUbicacionOrigen() {
+      if (this.modo === 'nuevo') return true
+      return this.modo === 'registrado' && Boolean(this.obitoSeleccionado && this.obitoSeleccionado.ubicacionActual)
+    },
+    // Reglas que el backend también valida; acá se avisa antes de guardar.
+    bloqueo() {
+      if (this.modo !== 'registrado' || !this.obitoSeleccionado) return ''
+      const estado = this.obitoSeleccionado.estado
+      if (this.tipo === 'TRASLADO' && estado === 'TRASLADADO_EXTERNO') {
+        return 'Este óbito figura trasladado fuera del cementerio; no se puede volver a trasladar.'
+      }
+      if (this.tipo === 'EXHUMACION' && estado === 'EXHUMADO') return 'Este óbito ya figura como exhumado.'
+      if (this.tipo === 'EXHUMACION' && estado === 'TRASLADADO_EXTERNO') {
+        return 'Este óbito figura trasladado fuera del cementerio.'
+      }
+      return ''
+    },
+    puedeEnviar() {
+      if (this.enviando || this.modo === 'buscar' || this.bloqueo) return false
+      const f = this.form
+      if (this.tipo === 'OBSERVACION' ? !f.observaciones.trim() : !f.fecha) return false
+
+      if (this.esInhumacion || this.modo === 'nuevo') {
+        const o = f.obito
+        if (!String(o.numeroOrden).trim() || !String(o.foja).trim()) return false
+        if (!o.fallecido.apellido.trim() || !o.fallecido.nombre.trim()) return false
+        if (this.esInhumacion && !o.fallecimiento.fecha) return false
+      }
+      if (this.esInhumacion && !f.ubicacionHacia.tipo) return false
+      if (!this.esInhumacion && this.modo === 'nuevo' && !f.ubicacionDesde.tipo) return false
+      if (this.tipo === 'TRASLADO') {
+        if (f.destinoTipo === 'interno' && !f.ubicacionHacia.tipo) return false
+        if (f.destinoTipo === 'externo' && !f.destinoExterno.trim()) return false
+      }
+      return true
+    },
+  },
+  watch: {
+    modelValue(abierto) {
+      if (abierto) this.iniciar()
+    },
+  },
+  methods: {
+    nombreCompleto,
+    estadoInfo(estado) {
+      return ESTADOS_OBITO[estado] || { text: estado, variant: 'secondary' }
+    },
+    async iniciar() {
+      this.error = ''
+      this.candidatos = []
+      this.form = formVacio()
+      this.obitoSeleccionado = null
+      this.sugerenciaNumeroOrden = null
+      this.espacios = null
+      this.cargarEspacios()
+
+      if (this.esInhumacion) {
+        this.modo = 'nuevo'
+        try {
+          this.sugerenciaNumeroOrden = await useCementerioLibroStore().getSiguienteNumeroOrden()
+          this.form.obito.numeroOrden = this.sugerenciaNumeroOrden
+        } catch (error) {
+          this.sugerenciaNumeroOrden = null
+        }
+      } else if (this.obitoInicial) {
+        this.seleccionar(this.obitoInicial)
+      } else {
+        this.modo = 'buscar'
+      }
+    },
+    async cargarEspacios() {
+      try {
+        this.espacios = await useCementerioLibroStore().getEspacios()
+      } catch (error) {
+        this.espacios = null // sin datos de espacios el formulario funciona igual
+      }
+    },
+    seleccionar(obito) {
+      this.obitoSeleccionado = obito
+      this.modo = 'registrado'
+      this.form.obito = obitoToForm(obito)
+      this.form.ubicacionDesde = ubicacionToForm(obito.ubicacionActual)
+    },
+    marcarNoRegistrado() {
+      this.obitoSeleccionado = null
+      this.modo = 'nuevo'
+      this.form.obito = emptyObito()
+      this.form.ubicacionDesde = emptyUbicacion()
+    },
+    volverABuscar() {
+      this.obitoSeleccionado = null
+      this.modo = 'buscar'
+      this.form.obito = emptyObito()
+      this.form.ubicacionDesde = emptyUbicacion()
+      this.error = ''
+      this.candidatos = []
+    },
+    armarPayload(confirmarPosibleDuplicado) {
+      const f = this.form
+      const payload = { tipo: this.tipo, observaciones: f.observaciones }
+      if (f.fecha) payload.fecha = f.fecha
+
+      if (this.esInhumacion) {
+        payload.obito = f.obito
+        payload.ubicacionHacia = f.ubicacionHacia
+      } else {
+        if (this.modo === 'registrado') {
+          payload.obitoId = this.obitoSeleccionado._id
+        } else {
+          payload.obito = f.obito
+          payload.ubicacionDesde = f.ubicacionDesde
+        }
+        if (this.tipo === 'TRASLADO') {
+          if (f.destinoTipo === 'interno') payload.ubicacionHacia = f.ubicacionHacia
+          else payload.destinoExterno = f.destinoExterno
+        }
+      }
+      if (confirmarPosibleDuplicado) payload.confirmarPosibleDuplicado = true
+      return payload
+    },
+    async enviar(confirmarPosibleDuplicado = false) {
+      if (this.enviando) return
+      this.enviando = true
+      this.error = ''
+      this.candidatos = []
+      try {
+        const resultado = await useCementerioLibroStore().registrarMovimiento(this.armarPayload(confirmarPosibleDuplicado))
+        this.showToast('El movimiento fue registrado.', { variant: 'success', solid: true })
+        this.$emit('registrado', resultado)
+        this.$emit('update:modelValue', false)
+      } catch (error) {
+        const data = (error && (error.data || (error.response && error.response.data))) || {}
+        if (data.code === 'POSIBLE_DUPLICADO') {
+          this.candidatos = data.candidatos || []
+        } else {
+          this.error = getErrorMessage(error, 'No se pudo registrar el movimiento.')
+        }
+        this.$nextTick(() => {
+          if (this.$refs.alertas && this.$refs.alertas.scrollIntoView) {
+            this.$refs.alertas.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+          }
+        })
+      } finally {
+        this.enviando = false
+      }
+    },
+  },
+}
+</script>

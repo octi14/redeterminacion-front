@@ -1,14 +1,22 @@
 <template>
-  <b-modal :model-value="modelValue" size="xl" title="Detalle de declaración jurada" hide-footer @update:model-value="$emit('update:modelValue', $event)">
+  <b-modal :model-value="modelValue" size="xl" title="Detalle de declaración jurada" title-class="text-light" header-bg-variant="success" centered scrollable hide-footer @update:model-value="$emit('update:modelValue', $event)">
     <template v-if="periodo">
       <b-row align-v="center" class="mb-3">
         <b-col>
           <h4 class="text-success mb-1">{{ funerariaNombre }}</h4>
           <div>Período {{ periodoLabel(periodo) }}</div>
           <small class="text-muted">{{ fecha(periodo.fechaInicio) }} al {{ fecha(periodo.fechaFin) }}</small>
+          <div class="mt-2">
+            <small class="text-muted d-block">Datos de la funeraria</small>
+            <small>
+              Responsable: <strong>{{ funeraria.responsable || '-' }}</strong> ·
+              Teléfono: <strong>{{ funeraria.telefono || '-' }}</strong> ·
+              Mail: <strong>{{ funeraria.mail || '-' }}</strong>
+            </small>
+          </div>
         </b-col>
         <b-col cols="auto">
-          <b-badge :variant="statusVariant(periodo.estado)" pill>{{ estadoLabel(periodo.estado) }}</b-badge>
+          <b-badge :variant="statusVariant(periodo.estado)" pill class="estado-badge">{{ estadoLabel(periodo.estado) }}</b-badge>
         </b-col>
       </b-row>
 
@@ -22,7 +30,7 @@
             <span v-else class="text-muted">Sin archivo</span>
           </b-col>
           <b-col cols="auto">
-            <b-badge :variant="statusVariant(periodo.estadoRevisionPagoMensual || 'PENDIENTE')">
+            <b-badge :variant="statusVariant(periodo.estadoRevisionPagoMensual || 'PENDIENTE')" class="estado-badge">
               {{ estadoLabel(periodo.estadoRevisionPagoMensual || 'PENDIENTE') }}
             </b-badge>
           </b-col>
@@ -30,36 +38,38 @@
       </b-card>
 
       <h5 class="text-success">Detalle de fallecidos</h5>
-      <b-table responsive hover striped :items="fallecidosPaginados" :fields="fields" show-empty empty-text="Sin fallecidos">
+      <b-table stacked="md" head-row-variant="warning" class="table-cabecera-interna" :items="fallecidosPaginados" :fields="camposTabla" show-empty empty-text="Sin fallecidos">
         <template #cell(fallecido)="row">{{ nombreFallecido(row.item) }}</template>
         <template #cell(documento)="row">{{ documento(row.item) }}</template>
         <template #cell(tipoSepultura)="row">{{ sepulturaLabel(row.item.tipoSepultura) }}</template>
         <template #cell(importe)="row">
-          <b-badge v-if="row.item.condicionPago === 'EXENTO'" variant="info">Exento</b-badge>
+          <b-badge v-if="row.item.condicionPago === 'EXENTO'" variant="info" class="estado-badge">Exento</b-badge>
           <span v-else>{{ moneda(row.item.precioAplicado) }}</span>
         </template>
         <template #cell(estadoRevisionPago)="row">
-          <b-badge :variant="statusVariant(row.item.estadoRevisionPago || 'PENDIENTE')">
+          <b-badge :variant="statusVariant(row.item.estadoRevisionPago || 'PENDIENTE')" class="estado-badge">
             {{ estadoLabel(row.item.estadoRevisionPago || 'PENDIENTE') }}
           </b-badge>
         </template>
         <template #cell(comprobante)="row">
-          <FilePreview v-if="comprobanteUrl(row.item)" :url="comprobanteUrl(row.item)" title="Comprobante de pago o exencion" />
+          <FilePreview v-if="comprobanteUrl(row.item)" :url="comprobanteUrl(row.item)" title="Comprobante de pago o exención" />
           <span v-else class="text-muted">Sin archivo</span>
         </template>
         <template #cell(certificadoDefuncion)="row">
-          <FilePreview v-if="certificadoDefuncionUrl(row.item)" :url="certificadoDefuncionUrl(row.item)" title="Certificado de defuncion" icon="file-earmark-medical" />
+          <FilePreview v-if="certificadoDefuncionUrl(row.item)" :url="certificadoDefuncionUrl(row.item)" title="Certificado de defunción" icon="file-earmark-medical" />
           <span v-else class="text-muted">Sin archivo</span>
         </template>
         <template #cell(acciones)="row">
-          <b-button size="sm" variant="link" class="text-primary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetalleFallecido(row.item)">
-            <b-icon-search />
-          </b-button>
+          <div class="acciones-fila">
+            <b-button size="sm" variant="outline-secondary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetalleFallecido(row.item)">
+              <i class="bi bi-eye"></i><span class="d-md-none ms-1">Ver detalle</span>
+            </b-button>
+          </div>
         </template>
       </b-table>
       <ListPagination v-model="currentPage" :total-rows="fallecidos.length" :per-page="perPage" />
 
-      <div class="text-right mt-4">
+      <div class="btn-container mt-4">
         <b-button variant="secondary" @click="$emit('update:modelValue', false)">Cerrar</b-button>
       </div>
     </template>
@@ -69,7 +79,7 @@
 
 <script>
 import { TIPOS_SEPULTURA } from '~/config/cementerio'
-import { formatCurrency, formatPeriodLabel, getStatusVariant } from '~/utils/cementerio'
+import { camposApilables, formatCurrency, formatPeriodLabel, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
 import PeriodSummary from '~/components/cementerio/PeriodSummary.vue'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeceasedDetailModal from '~/components/cementerio/DeceasedDetailModal.vue'
@@ -99,6 +109,9 @@ export default {
     ],
   }),
   computed: {
+    camposTabla() {
+      return camposApilables(this.fields)
+    },
     fallecidos() {
       return [...(this.periodo && this.periodo.fallecidos || [])].sort(this.sortByNewest)
     },
@@ -106,9 +119,11 @@ export default {
       const start = (this.currentPage - 1) * this.perPage
       return this.fallecidos.slice(start, start + this.perPage)
     },
+    funeraria() {
+      return this.periodo && this.periodo.funeraria || {}
+    },
     funerariaNombre() {
-      const funeraria = this.periodo && this.periodo.funeraria || {}
-      return [funeraria.nombre, funeraria.cuit].filter(Boolean).join(' - ') || 'Funeraria'
+      return [this.funeraria.nombre, this.funeraria.cuit].filter(Boolean).join(' - ') || 'Funeraria'
     },
     comprobanteMensualUrl() {
       return this.periodo && this.periodo.comprobantePagoMensual && this.periodo.comprobantePagoMensual.url
@@ -120,7 +135,7 @@ export default {
       this.showDetalleFallecido = false
       this.fallecidoDetalle = null
     },
-    value(show) {
+    modelValue(show) {
       if (show) {
         this.currentPage = 1
       } else {
@@ -136,9 +151,7 @@ export default {
     fecha(value) {
       return value ? new Date(value).toLocaleDateString('es-AR') : '-'
     },
-    estadoLabel(value) {
-      return String(value || '').replaceAll('_', ' ').toLowerCase()
-    },
+    estadoLabel: getStatusLabel,
     nombreFallecido(item) {
       return [item.obito && item.obito.apellido, item.obito && item.obito.nombre].filter(Boolean).join(', ')
     },

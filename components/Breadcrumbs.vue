@@ -27,13 +27,21 @@ export default {
         const to = `/${routeSegments.slice(0, index + 1).join('/')}`;
 
         return {
-          text: segment,
+          text: this.segmentLabel(segment),
           to: this.routeExists(to) ? to : null,
         };
       });
     },
   },
   methods: {
+    // Texto legible de un segmento de la ruta: un id (ObjectId de Mongo) no se muestra tal cual y los
+    // separadores "_" y "-" pasan a espacios ("certificado_defuncion" -> "certificado defuncion").
+    segmentLabel(segment) {
+      let value = segment;
+      try { value = decodeURIComponent(segment); } catch (e) { /* segmento sin codificar */ }
+      if (/^[0-9a-f]{24}$/i.test(value)) return 'detalle';
+      return value.replace(/[_-]+/g, ' ');
+    },
     // router.resolve() hace console.warn internamente cuando no matchea
     // ninguna ruta, incluso usandolo solo para chequear si existe.
     // Se silencia puntualmente ese warning para esta comprobacion.

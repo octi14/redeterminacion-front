@@ -1,55 +1,64 @@
 <template>
   <div class="page main-background">
-    <Banner title="Declaraciones juradas de cementerio" subtitle="Recaudaciones" />
-    <LoadingOverlay :show="loading" message="Cargando declaraciones para revisión..." />
-    <b-container class="py-4">
-      <b-alert v-if="loadError" :model-value="true" variant="danger">{{ loadError }}</b-alert>
-      <b-card class="shadow-card mb-4">
-        <b-row>
-          <b-col md="6">
-            <b-form-group label="Buscar declaración">
-              <b-form-input v-model="busqueda" placeholder="Funeraria, CUIT o período" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Estado">
-              <b-form-select v-model="estado" :options="estados" />
-            </b-form-group>
-          </b-col>
-          <b-col md="3">
-            <b-form-group label="Año">
-              <b-form-select v-model="anio" :options="anioOptions" />
-            </b-form-group>
-          </b-col>
-        </b-row>
-      </b-card>
-      <b-table
-        responsive
-        hover
-        striped
-        class="shadow-card white"
-        :items="paginados"
-        :fields="fields"
-        show-empty
-        empty-text="No hay declaraciones para revisar."
-      >
-        <template #cell(periodo)="row">{{ periodoLabel(row.item) }}</template>
-        <template #cell(funeraria)="row">{{ funeraria(row.item) }}</template>
-        <template #cell(total)="row">{{ moneda(row.item.total) }}</template>
-        <template #cell(estado)="row">
-          <b-badge :variant="statusVariant(row.item.estado)">{{ estadoLabel(row.item.estado) }}</b-badge>
-        </template>
-        <template #cell(detalle)="row">
-          <b-button size="sm" variant="link" class="text-primary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetalle(row.item)">
-            <b-icon-search />
+    <Banner title="Declaraciones juradas de cementerio" subtitle="Uso interno" />
+
+    <b-alert v-if="loadError" :model-value="true" variant="danger" class="internal-use-toolbar internal-use-wide mt-4">{{ loadError }}</b-alert>
+
+    <div class="internal-use-toolbar internal-use-wide filtros-listado">
+      <b-row class="align-items-end mt-4">
+        <b-col md="6">
+          <b-form-group label-for="solicitudes-busqueda">
+            <template #label><i class="bi bi-search"></i> Buscar declaración</template>
+            <b-form-input id="solicitudes-busqueda" v-model="busqueda" placeholder="Ingresá funeraria, CUIT o período" />
+          </b-form-group>
+        </b-col>
+        <b-col cols="6" md="3">
+          <b-form-group label-for="solicitudes-estado">
+            <template #label><i class="bi bi-funnel-fill"></i> Estado</template>
+            <b-form-select id="solicitudes-estado" v-model="estado" :options="estados" />
+          </b-form-group>
+        </b-col>
+        <b-col cols="6" md="3">
+          <b-form-group label-for="solicitudes-anio">
+            <template #label><i class="bi bi-funnel-fill"></i> Año</template>
+            <b-form-select id="solicitudes-anio" v-model="anio" :options="anioOptions" />
+          </b-form-group>
+        </b-col>
+      </b-row>
+    </div>
+
+    <b-table
+      stacked="md"
+      head-row-variant="warning"
+      class="internal-use-table internal-use-wide white mt-2 shadow-card"
+      :items="paginados"
+      :fields="camposTabla"
+      :busy="loading"
+      show-empty
+      empty-text="No hay declaraciones para revisar."
+    >
+      <template #table-busy>
+        <LoadingState text="Cargando declaraciones..." variant="primary" />
+      </template>
+      <template #cell(periodo)="row">{{ periodoLabel(row.item) }}</template>
+      <template #cell(funeraria)="row">{{ funeraria(row.item) }}</template>
+      <template #cell(total)="row">{{ moneda(row.item.total) }}</template>
+      <template #cell(estado)="row">
+        <b-badge :variant="statusVariant(row.item.estado)" class="estado-badge">{{ estadoLabel(row.item.estado) }}</b-badge>
+      </template>
+      <template #cell(detalle)="row">
+        <div class="acciones-fila">
+          <b-button size="sm" variant="outline-secondary" title="Ver detalle" aria-label="Ver detalle" @click="abrirDetalle(row.item)">
+            <i class="bi bi-eye"></i>
           </b-button>
           <NuxtLink :to="`/cementerio/solicitudes/${row.item.id || row.item._id}`">
             <b-button size="sm" variant="outline-primary">Revisar</b-button>
           </NuxtLink>
-        </template>
-      </b-table>
-      <ListPagination v-model="currentPage" :total-rows="filtrados.length" :per-page="perPage" />
-    </b-container>
+        </div>
+      </template>
+    </b-table>
+    <ListPagination v-if="!loading" class="internal-use-pagination internal-use-wide mb-4" v-model="currentPage" :total-rows="filtrados.length" :per-page="perPage" />
+
     <DeclarationDetailModal v-model="showDetalle" :periodo="periodoDetalle" />
   </div>
 </template>
@@ -62,15 +71,14 @@ definePageMeta({
 </script>
 
 <script>
-import { formatCurrency, formatPeriodLabel, getStatusVariant } from '~/utils/cementerio'
-import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue'
+import { camposApilables, formatCurrency, formatPeriodLabel, getErrorMessage, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeclarationDetailModal from '~/components/cementerio/DeclarationDetailModal.vue'
 
 export default {
-  components: { LoadingOverlay, ListPagination, DeclarationDetailModal },
+  components: { ListPagination, DeclarationDetailModal },
   data: () => ({
-    loading: false,
+    loading: true,
     loadError: '',
     busqueda: '',
     estado: 'EN_PROCESO',
@@ -95,6 +103,9 @@ export default {
     ],
   }),
   computed: {
+    camposTabla() {
+      return camposApilables(this.fields)
+    },
     periodos() {
       return (useCementerioStore().periodos || []).map(periodo => ({
         ...periodo,
@@ -150,7 +161,7 @@ export default {
       try {
         await useCementerioStore().getPeriodos()
       } catch (error) {
-        this.loadError = error.message || 'No se pudieron cargar las declaraciones.'
+        this.loadError = getErrorMessage(error, 'No se pudieron cargar las declaraciones.')
       } finally {
         this.loading = false
       }
@@ -159,9 +170,7 @@ export default {
       const item = periodo.funeraria || {}
       return [item.nombre, item.cuit].filter(Boolean).join(' - ') || 'Sin funeraria'
     },
-    estadoLabel(value) {
-      return String(value || '').replaceAll('_', ' ').toLowerCase()
-    },
+    estadoLabel: getStatusLabel,
     abrirDetalle(periodo) {
       this.periodoDetalle = periodo
       this.showDetalle = true

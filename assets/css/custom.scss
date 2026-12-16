@@ -1174,3 +1174,113 @@ form .field-help-icon,
   opacity: 0;
   transform: translateY(30px);
 }
+
+// ============================================
+// LISTADOS INTERNOS DENTRO DE TARJETAS (cementerio y similares)
+// Reglas del resto del sitio: filtros con etiqueta verde, tablas con cabecera crema,
+// separación entre campos también cuando los filtros no están dentro de un <form>.
+// ============================================
+.filtros-listado {
+  .b-form-group,
+  .form-group,
+  fieldset.form-group {
+    margin-bottom: 1rem;
+  }
+
+  .col-form-label,
+  label {
+    color: $success;
+    font-size: 1rem;
+    font-weight: 500;
+    padding-top: 0;
+  }
+}
+
+// Cabecera crema de las tablas internas (la misma de .internal-use-table, para tablas dentro de tarjetas)
+.table-cabecera-interna {
+  thead th,
+  > thead > tr > th {
+    background-color: #f0efba !important;
+    color: #888 !important;
+    --bs-table-color: #888;
+    --bs-table-bg: #f0efba;
+  }
+}
+
+// En pantallas chicas los filtros ocupan todo el ancho sin que las filas (márgenes negativos) desborden
+.internal-use-toolbar.filtros-listado {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+// Tabla apilada en pantallas chicas (b-table con `stacked="md"` y `data-label` en cada celda, ver
+// `camposApilables` en utils/cementerio.js): cada fila pasa a ser una tarjeta con "etiqueta: valor".
+@media (max-width: 767.98px) {
+  .b-table-stacked-md {
+    thead { display: none; }
+
+    tbody tr {
+      display: block;
+      padding: 0.25rem 0;
+      border-bottom: 3px solid #f0efba;
+    }
+
+    tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: auto !important;
+      padding: 0.4rem 0.9rem;
+      border: 0;
+      text-align: right !important;
+      white-space: normal !important;
+
+      &[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        font-weight: 600;
+        color: #888;
+        text-align: left;
+      }
+
+      // Celdas de acciones (sin etiqueta): centradas a todo el ancho
+      &:not([data-label]) {
+        justify-content: center;
+      }
+    }
+  }
+}
+
+// Estado de un período / revisión (cementerio): legible y sin forzar minúsculas
+.estado-badge {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .estado-badge {
+    white-space: normal;
+  }
+}
+
+// Botones de acción de una fila de tabla, con separación y área táctil suficiente
+.acciones-fila {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+
+  .btn {
+    min-width: 2.25rem;
+  }
+}
+
+// En mobile (tabla apilada) los botones con texto pueden pasar a la línea siguiente
+@media (max-width: 767.98px) {
+  .acciones-fila {
+    flex-wrap: wrap;
+  }
+}

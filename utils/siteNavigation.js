@@ -45,21 +45,12 @@ export const SITE_NAVIGATION_ITEMS = [
     aliases: ['local', 'negocio', 'habilitación comercial'],
   },
   {
-    id: 'landing-recaudaciones',
-    title: 'Recaudaciones',
-    description: 'Servicios de recaudación municipal',
-    to: '/recaudaciones',
+    id: 'landing-tasas',
+    title: 'Tasas',
+    description: 'Servicios de tasas municipales',
+    to: '/tasas',
     section: 'Inicio',
-    aliases: ['tasas', 'impuestos', 'boletas'],
-  },
-  {
-    id: 'landing-pagos',
-    title: 'Pagos',
-    description: 'Portal de pagos municipales',
-    to: 'https://arvige.gob.ar/lpagos',
-    section: 'Inicio',
-    external: true,
-    aliases: ['pagar', 'boleta', 'descargar boleta', 'vencimientos'],
+    aliases: ['recaudaciones', 'impuestos', 'boletas'],
   },
   {
     id: 'landing-compras',
@@ -204,14 +195,30 @@ export const SITE_NAVIGATION_ITEMS = [
     aliases: ['vales', 'nafta', 'gasoil', 'órdenes de compra'],
   },
 
-  // —— Recaudaciones ——
+  // —— Tasas ——
   {
-    id: 'recaudaciones-pagos-dobles',
+    id: 'tasas-descargar-boletas',
+    title: 'Descargar boletas',
+    description: 'Consultar y descargar boletas de tasas municipales',
+    to: '/tasas/descargar-boletas',
+    section: 'Tasas',
+    aliases: ['patente', 'rodado', 'rodados', 'automotor', 'tasa automotor', 'recaudaciones'],
+  },
+  {
+    id: 'tasas-pagar-tasas',
+    title: 'Pagar tasas',
+    description: 'Pago online de tasas municipales',
+    to: '/tasas/pagar-tasas',
+    section: 'Tasas',
+    aliases: ['provincia net', 'net pagos', 'pagar tasa urbana', 'cuenta dni'],
+  },
+  {
+    id: 'tasas-pagos-dobles',
     title: 'Informar pagos dobles',
-    description: 'Realizar un reclamo por pago doble de tasas',
-    to: '/recaudaciones/pagos_dobles',
-    section: 'Recaudaciones',
-    aliases: ['pago doble', 'doble pago', 'pago duplicado', 'devolución', 'saldo excedente'],
+    description: 'Realizar un reclamo por pago doble de tasa urbana',
+    to: '/tasas/pagos_dobles',
+    section: 'Tasas',
+    aliases: ['pago doble', 'doble pago', 'pago duplicado', 'devolución', 'saldo excedente', 'recaudaciones'],
   },
 
   // —— Normativa ——
@@ -230,6 +237,15 @@ export const SITE_NAVIGATION_ITEMS = [
     to: '/normativa/obras',
     section: 'Normativa',
     aliases: ['ordenanzas obras', 'código de edificación'],
+  },
+
+  {
+    id: 'landing-presupuesto-2027',
+    title: 'Proyecto de presupuesto 2027',
+    description: 'Categorías programáticas y gasto por objeto',
+    to: '/presupuesto-2027',
+    section: 'Inicio',
+    aliases: ['presupuesto', 'gasto por objeto', 'programática', 'crédito original'],
   },
 ]
 

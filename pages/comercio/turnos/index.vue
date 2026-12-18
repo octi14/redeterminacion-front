@@ -178,6 +178,7 @@
                 </b-row>
               </b-card-text>
             </b-card>
+            <RecaptchaField v-if="page === 3" ref="captchaTurno" container-id="captcha-confirmar-turno" />
             <div class="btn-container">
               <b-button @click="page-= 1" class="btn-cancel">Volver</b-button>
               <b-button type="button" :disabled="sendingForm || !areAllFieldsComplete"  @click="onSelectTurno" variant="success">Continuar</b-button>
@@ -448,6 +449,10 @@ export default {
         return;
       }
 
+      if (!this.$refs.captchaTurno?.validate()) {
+        return;
+      }
+
       try {
         const turno = {
           dia: this.date,
@@ -495,6 +500,7 @@ export default {
         });
       } finally {
         this.sendingForm = false
+        this.$refs.captchaTurno?.reset()
       }
     },
     async onPrintTicket() {
@@ -678,7 +684,7 @@ export default {
 }
 
 .turnera-calendar :deep(.b-calendar-grid) {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 4px var(--shadow-soft);
 }
 
 @media (max-width: 720px){
@@ -699,13 +705,22 @@ export default {
   .section-card{
     padding: 1rem 1rem !important;
   }
+  .section-card .btn-container {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+  .section-card .btn,
+  .btn{
+    width: 100% !important;
+    max-width: none;
+  }
   .card{
     width: 90% !important;
     margin-left: 5% !important;
     margin-right: 5% !important;
-  }
-  .btn{
-    width: 9rem !important;
   }
   .bi-ticket {
     width: 12% !important;
@@ -723,10 +738,10 @@ export default {
     margin-top: 5px;
   }
   .green{
-    background-color:#0b6919;
+    background-color:#0c681a;
   }
   .disabled-option {
-    color: rgb(164, 163, 163);
+    color: var(--gray-bs-500);
   }
   .centeredContainer {
     width: auto;
@@ -797,7 +812,7 @@ export default {
   }
 
   .modal-warning .modal-subtitle{
-    color: #ddbc04 !important;
+    color: #daa511 !important;
   }
 
   .modal-error .centeredContainer{
@@ -805,7 +820,7 @@ export default {
   }
 
   .modal-error p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     padding: 0 1rem;
   }
@@ -816,7 +831,7 @@ export default {
   }
 
   .modal-success p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     font-size: 1.2rem;
     padding: 0 1.5rem;
@@ -828,7 +843,7 @@ export default {
   }
 
   .modal-warning p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     padding: 0 1rem;
   }
@@ -848,9 +863,9 @@ export default {
     margin: 2rem auto !important;
     padding: 2rem 4rem;
     border-radius: 1rem;
-    box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -webkit-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -moz-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
+    box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -webkit-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -moz-box-shadow: 0px 2px 5px 0px var(--shadow-card);
   }
   .section-card .btn-container{
     width: fit-content;
@@ -927,7 +942,7 @@ export default {
     margin: 2rem auto;
   }
   .importante-card p{
-    color: #333;
+    color: #353535;
     font-size: 1.25rem;
   }
   .v-align {
@@ -1049,7 +1064,7 @@ export default {
     list-style: none;
     padding: 0;
     margin: 0 0 1.25rem;
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--gray-bs-300);
     border-radius: 0.375rem;
     overflow: hidden;
   }
@@ -1060,7 +1075,7 @@ export default {
     align-items: center;
     gap: 1rem;
     padding: 0.65rem 1rem;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid #f0f0f0;
   }
 
   .turno-comprobante-datos li:last-child {
@@ -1068,7 +1083,7 @@ export default {
   }
 
   .turno-comprobante-datos li:nth-child(odd) {
-    background-color: #f8f9fa;
+    background-color: var(--gray-bs-100);
   }
 
   .turno-comprobante-label {
@@ -1090,7 +1105,7 @@ export default {
   .turno-comprobante-value {
     text-align: right;
     font-weight: 600;
-    color: #333;
+    color: #353535;
   }
 
   .turno-comprobante-notas {

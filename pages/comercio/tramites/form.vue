@@ -95,15 +95,15 @@
             <b-form-group label="DNI / Pasaporte *" label-for="DNISolicitante" >
               <b-form-input id="DNISolicitante" v-model="solicitante.dni" @blur="$v.solicitante.dni.$touch()"></b-form-input>
               <div v-if="$v.solicitante.dni.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un DNI válido.
+                <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un DNI válido (entre 7 y 9 números) o un número de pasaporte.
               </div>
             </b-form-group>
           </b-col>
           <b-col lg="6">
             <b-form-group label="CUIT *" label-for="cuit" >
-              <b-form-input id="cuit" v-model="solicitante.cuit" @blur="$v.solicitante.cuit.$touch()"></b-form-input>
+              <b-form-input id="cuit" v-model="solicitante.cuit" inputmode="numeric" @blur="$v.solicitante.cuit.$touch()"></b-form-input>
               <div v-if="$v.solicitante.cuit.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un CUIT válido, sin guiones ni caracteres especiales.
+                <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un CUIT válido: entre 10 y 12 números, sin letras.
               </div>
             </b-form-group>
           </b-col>
@@ -123,9 +123,9 @@
         <b-row>
           <b-col lg="6">
             <b-form-group label="Teléfono *" label-for="telefonoTitular" >
-              <b-form-input id="telefonoTitular" v-model="solicitante.telefono" no-wheel @blur="$v.solicitante.telefono.$touch()"></b-form-input>
+              <b-form-input id="telefonoTitular" v-model="solicitante.telefono" inputmode="numeric" no-wheel @blur="$v.solicitante.telefono.$touch()"></b-form-input>
               <div v-if="$v.solicitante.telefono.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> El teléfono no puede estar vacío, contener letras o caracteres especiales.
+                <i class="bi bi-exclamation-octagon text-danger"></i> El teléfono no puede estar vacío ni contener letras.
               </div>
             </b-form-group>
           </b-col>
@@ -184,6 +184,7 @@
         </b-form-group>
       </fieldset>
 
+      <fieldset>
       <b-row class="align-items-center si-no-radios-row">
         <b-col lg="6" md="8" sm="8">
           <h5 class="mb-0">¿Sos representante o apoderado/a del solicitante? <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ApoderadoRepresentante')" @keydown.enter.stop.prevent="openPopup('ApoderadoRepresentante')"></i></h5>
@@ -193,10 +194,11 @@
           <b-form-radio id="esApoderado-si" v-model="solicitante.esApoderado" name="radio-esApoderado" value="true">Sí</b-form-radio>
         </b-col>
       </b-row>
+      </fieldset>
       <!-- Sección: Datos del Apoderado -->
       <fieldset v-if="solicitante.esApoderado === 'true'">
-          <p>En este campo deberás cargar <span v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">la <a href="https://drive.google.com/file/d/1m5ouibBL4sWokhkSR5keTjbUVo-I4TOU/view" target="_blank" class="external-link">Planilla de autorización de trámite</a> o </span>el Poder autorizado por escribano que te indicamos que completes previamente.</p>
-          <b-form-group v-if="solicitante.esApoderado === 'true'" :label="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento') ? 'Planilla de autorización de trámite *' : 'Poder Autorizado por Escribano *'">
+          <p>En este campo deberás cargar <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">la <a href="https://drive.google.com/file/d/1m5ouibBL4sWokhkSR5keTjbUVo-I4TOU/view" target="_blank" class="external-link">Planilla de autorización de trámite</a> o </span>el Poder autorizado por escribano que te indicamos que completes previamente.</p>
+          <b-form-group v-if="solicitante.esApoderado === 'true'" :label="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento') ? 'Planilla de autorización de trámite *' : 'Poder Autorizado por Escribano *'">
           <b-form-file id="documentos.planillaAutorizacion.contenido" v-model="documentos.planillaAutorizacion.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('planillaAutorizacion')" @change="checkDocumentSize('planillaAutorizacion', $event)" @update:model-value="clearFormFieldState('planillaAutorizacion')"></b-form-file>
           <div v-if="$v.documentos.planillaAutorizacion.contenido.$error || fileTooLargeError.planillaAutorizacion" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.planillaAutorizacion || 'Debe seleccionar un archivo.' }}
@@ -249,7 +251,7 @@
             <b-form-group label="Nro de Legajo *" label-for="nroLegajo" >
                 <b-form-input id="nroLegajo" v-model="nroLegajo" no-wheel @blur="$v.nroLegajo.$touch()"></b-form-input>
               <div v-if="$v.nroLegajo.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> El nro de legajo no puede estar vacío y debe contener solo números.
+                <i class="bi bi-exclamation-octagon text-danger"></i> El nro de legajo no puede estar vacío y debe contener solo números (sin letras ni barras).
               </div>
             </b-form-group>
           </b-col>
@@ -271,8 +273,7 @@
             </b-form-group>
           </b-col>
           <b-col lg="6" md="12">
-            <b-form-group label-for="rubro">
-              <label for="rubro" class="rubro-label">Rubro *</label>
+            <b-form-group label="Rubro *" label-for="rubro">
               <b-form-select id="rubro" v-model="inmueble.rubro"  @change="handleRubroChange">
                 <option value="" disabled>Selecciona un Rubro</option>
                 <option v-for="(rubro, index) in listaRubros" :key="index" :value="rubro.nombre">
@@ -287,7 +288,7 @@
         </b-row>
         <b-row >
           <b-col lg="12" md="12">
-          <div v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular')  || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
+          <div v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')  || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
             <b-form-group label="Describí brevemente la actividad a realizar (En caso de no encontrar un rubro que represente con precisión la misma)" label-for="nombre-fantasia" >
               <b-form-textarea id="descripcionRubro" v-model="inmueble.descripcionRubro">
               </b-form-textarea>
@@ -323,7 +324,7 @@
         <b-form-group label="Nombre de Fantasía (En caso de que lo posea)" label-for="nombre-fantasia" >
           <b-form-input id="nombre-fantasia" v-model="inmueble.nombreFantasia"></b-form-input>
         </b-form-group>
-      <fieldset  v-if="isHoteleria && ((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" key="rubro-h">
+      <fieldset  v-if="isHoteleria && (((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" key="rubro-h">
         <h5>Servicios exclusivos del rubro {{inmueble.rubro}} *</h5>
         <p>Seleccioná los servicios que brinda tu establecimiento:</p>
 
@@ -342,7 +343,7 @@
           </div>
         </b-form-group>
       </fieldset>
-        <b-form-group v-if="rubroSeleccionado.croquis === true && isHoteleria && ((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" >
+        <b-form-group v-if="rubroSeleccionado.croquis === true && isHoteleria && (((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" >
           <template #label>
             <span class="rubro-label">Croquis <i>(en casos en que hay más de una parcela para uso de la actividad comercial y las mismas no se hallan reunidas por plano de mensura y unificación o reunidas de oficio)</i></span>
           </template>
@@ -353,9 +354,9 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.croquis }}
           </div>
         </b-form-group>
-        <b-form-group v-if="rubroSeleccionado.croquis === true && !isHoteleria && ((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" >
+        <b-form-group v-if="rubroSeleccionado.croquis === true && !isHoteleria && (((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" >
           <template #label>
-            <span class="rubro-label">Croquis <span v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular')">*</span></span>
+            <span class="rubro-label">Croquis <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')">*</span></span>
           </template>
           <b-form-file v-model="documentos.croquis.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('croquis')"
           @change="checkDocumentSize('croquis', $event)"
@@ -364,7 +365,7 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.croquis || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
-      <fieldset  v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
+      <fieldset  v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
          <b-row>
                 <b-col lg="5" md="8" sm="7">
                   <h5>Uso de espacio público *</h5>
@@ -463,7 +464,7 @@
             </b-form-group>
           </b-col>
         </b-row>
-        <b-form-group v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular')">
+        <b-form-group v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')">
           <template #label>
             <span class="rubro-label">Constancia de CUIT actualizada / Inscripción a AFIP * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaCUIT')" @keydown.enter.stop.prevent="openPopup('ConstanciaCUIT')"></i></span>
           </template>
@@ -475,7 +476,7 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaCuit || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
-        <b-form-group v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
+        <b-form-group v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
           <template #label>
             <span class="rubro-label">Constancia de inscripción a Ingresos Brutos * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaIngresosBrutos')" @keydown.enter.stop.prevent="openPopup('ConstanciaIngresosBrutos')"></i></span>
           </template>
@@ -510,7 +511,7 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaAFIP || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
-        <b-form-group v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
+        <b-form-group v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
           <template #label>
             <span class="rubro-label">Certificado de domicilio Ingresos Brutos * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('certificadoDomicilio')" @keydown.enter.stop.prevent="openPopup('certificadoDomicilio')"></i></span>
           </template>
@@ -546,7 +547,7 @@
         </b-form-group>
         <b-form-group v-if="solicitante.tipoSolicitud != 'Reempadronamiento'">
           <template #label>
-            <span v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación')"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'">Escritura traslativa de Dominio del inmueble /</span> Contrato de locación / Otro. <span v-if="solicitante.tipoSolicitud != 'Reempadronamiento'">*</span><i v-else>(Sólo en caso que presente modificaciones desde la fecha en que se extendió el certificado de habilitación original)</i></span>
+            <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación')"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'">Escritura traslativa de Dominio del inmueble /</span> Contrato de locación / Otro. <span v-if="solicitante.tipoSolicitud != 'Reempadronamiento'">*</span><i v-else>(Sólo en caso que presente modificaciones desde la fecha en que se extendió el certificado de habilitación original)</i></span>
             <span v-if="solicitante.tipoSolicitud=='Baja'"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'"> Escritura traslativa de Dominio del inmueble / </span>Contrato de locación / Boleto de Compraventa. <span v-if="!solicitante.esTitular && solicitante.esPropietario">* </span></span>
           </template>
           <b-form-file id="tituloPropiedad" v-model="documentos.tituloPropiedad.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
@@ -566,9 +567,9 @@
             <b-form-radio id="esModificacionesPlano-si" v-model="solicitante.esModificacionesPlano" name="radio-esModificacionesPlano" value="true">Sí</b-form-radio>
           </b-col>
         </b-row>
-        <b-form-group v-if="solicitante.tipoSolicitud == 'Habilitación' || (solicitante.tipoSolicitud == 'Cambio de Titular' && solicitante.esModificacionesPlano=='true')">
+        <b-form-group v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || (solicitante.tipoSolicitud == 'Cambio de Titular' && solicitante.esModificacionesPlano=='true')">
           <template #label>
-            <span class="rubro-label">Plano o Informe técnico <span v-if="(solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Titular')">. *</span><span v-if="(solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')"><i>(En caso de continuar en trámite)</i>.</span> <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('plano')" @keydown.enter.stop.prevent="openPopup('plano')"></i></span>
+            <span class="rubro-label">Plano o Informe técnico <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')">. *</span><span v-if="(solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')"><i>(En caso de continuar en trámite)</i>.</span> <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('plano')" @keydown.enter.stop.prevent="openPopup('plano')"></i></span>
           </template>
           <b-form-file id="plano" v-model="documentos.plano.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('plano')"
           @change="handleDocumentUpdate('plano'); checkDocumentSize('plano', $event)"
@@ -600,13 +601,19 @@
         <!-- Sección: Datos del Apoderado -->
       <fieldset v-if="solicitante.esPersonaJuridica === 'true'">
         <p>A continuación deberás cargar la Escritura constitutiva de la Persona Jurídica y el Acta de Directorio actualizada.</p>
-        <b-form-group label="Acta de Constitución de Persona Jurídica *">
-          <b-form-file v-model="documentos.actaPersonaJuridica.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('actaPersonaJuridica')" @change="handleDocumentUpdate('actaPersonaJuridica'); checkDocumentSize('actaPersonaJuridica', $event)" @update:model-value="clearFormFieldState('actaPersonaJuridica')"></b-form-file>
+        <b-form-group label="CUIT de la Persona Jurídica *" label-for="cuitPersonaJuridica">
+          <b-form-input id="cuitPersonaJuridica" v-model="solicitante.cuitPersonaJuridica" inputmode="numeric" @blur="$v.solicitante.cuitPersonaJuridica.$touch()"></b-form-input>
+          <div v-if="$v.solicitante.cuitPersonaJuridica.$error" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un CUIT válido: entre 10 y 12 números, sin letras.
+          </div>
+        </b-form-group>
+        <b-form-group label="Acta de Constitución de Persona Jurídica *" label-for="actaPersonaJuridica">
+          <b-form-file id="actaPersonaJuridica" v-model="documentos.actaPersonaJuridica.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('actaPersonaJuridica')" @change="handleDocumentUpdate('actaPersonaJuridica'); checkDocumentSize('actaPersonaJuridica', $event)" @update:model-value="clearFormFieldState('actaPersonaJuridica')"></b-form-file>
           <div v-if="$v.documentos.actaPersonaJuridica.contenido.$error || fileTooLargeError.actaPersonaJuridica" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.actaPersonaJuridica || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
-        <b-form-group>
+        <b-form-group label-for="actaDirectorio">
           <template #label>
             <span class="actaDirectorio-label">Acta de Directorio Actualizada <i>(En caso que corresponda)</i> </span>
           </template>
@@ -660,13 +667,22 @@
       <div class="centeredContainer">
         <fieldset>
           <b-button size="lg" @click="onResetParams" variant="danger" class="btn-cancel" >Cancelar</b-button>
-          <b-button size="lg" type="submit" variant="success" :disabled="!areAllFieldsComplete" class="">Enviar</b-button>
+          <b-button size="lg" type="submit" variant="success" :disabled="!puedeEnviar" class="">Enviar</b-button>
         </fieldset>
           <div v-if="!areAllFieldsComplete" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> Completar todos los campos marcados con (*).
           </div>
-          <div v-if="!areAllFieldsValid" class="validation-error">
-            <i class="bi bi-exclamation-octagon text-danger"></i> Por favor, revisa el formulario en busca de errores.
+          <div v-if="areAllFieldsComplete && camposConError.length" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> Revisá estos datos: {{ camposConError.join(', ') }}. Los datos numéricos no pueden tener letras ni barras (en la altura de la calle no se acepta "S/N") y los dos correos deben ser iguales.
+          </div>
+          <div v-if="areAllFieldsComplete && !camposConError.length && $v.$invalid" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> Por favor, revisá el formulario en busca de errores marcados en rojo.
+          </div>
+          <div v-if="archivosMuyPesados.length" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> Estos archivos superan los {{ maxFileSize / 1024 / 1024 }}MB y hay que reemplazarlos por uno más liviano: {{ archivosMuyPesados.join(', ') }}.
+          </div>
+          <div v-if="!captchaOk" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> Marcá la casilla "No soy un robot". Si ya la habías marcado y pasó un rato, volvé a marcarla.
           </div>
       </div>
     </b-card>
@@ -876,7 +892,7 @@
       </div>
     </div>
   </BModal>
-  <BModal v-model="showPopupFormLoading" no-close-on-backdrop title="" :header-bg-variant="'success'" no-footer centered>
+  <BModal v-model="showPopupFormLoading" no-close-on-backdrop no-close-on-esc no-header-close title="" :header-bg-variant="'success'" no-footer centered>
     <template #header>
       <h5 class="centeredContainer">Solicitud en Proceso</h5>
     </template>
@@ -936,28 +952,80 @@
   import rubros from "~/utils/rubros.js";
   import { required, requiredIf, alpha, numeric, email, minLength, maxLength, sameAs } from '@vuelidate/validators';
   import { helpers } from '@vuelidate/validators';
+  import { useVuelidate } from '@vuelidate/core';
+
+  const SEPARADORES = /[-.]/g;
+  const SEPARADORES_TELEFONO = /[-.()+]/g;
+  const quitarSeparadores = (valor, separadores = SEPARADORES) =>
+    valor == null || valor === '' ? valor : String(valor).replace(separadores, '');
+  const soloDigitos = (separadores = SEPARADORES) => (valor) =>
+    !helpers.req(valor) || /^\d+$/.test(quitarSeparadores(valor, separadores));
+  const cantidadDigitos = (min, max) => (valor) => {
+    if (!helpers.req(valor)) return true;
+    const largo = quitarSeparadores(valor).length;
+    return largo >= min && largo <= max;
+  };
+  const dniOPasaporte = (valor) => {
+    if (!helpers.req(valor)) return true;
+    const limpio = quitarSeparadores(valor);
+    return /^\d{7,9}$/.test(limpio) || (/^[A-Za-z0-9]{6,12}$/.test(limpio) && /[A-Za-z]/.test(limpio));
+  };
+
+  const ETIQUETAS_CAMPOS = {
+    nroLegajo: 'Nro de Legajo',
+    'solicitante.dni': 'DNI / Pasaporte',
+    'solicitante.cuit': 'CUIT',
+    'solicitante.cuitPersonaJuridica': 'CUIT de la Persona Jurídica',
+    'solicitante.telefono': 'Teléfono',
+    'solicitante.codigoPostal': 'Código Postal',
+    'solicitante.mail': 'Correo Electrónico',
+    'solicitante.mail2': 'Repita el Correo Electrónico',
+    'solicitante.esTitular': 'Caso que corresponda (titular / propietario)',
+    'solicitante.esPropietario': 'Caso que corresponda (titular / propietario)',
+    'inmueble.nro': 'Número de la calle',
+    'inmueble.marquesina': 'Uso de espacio público',
+    'inmueble.mercaderia': 'Uso de espacio público',
+    'inmueble.carteles': 'Uso de espacio público',
+    'inmueble.mesas': 'Uso de espacio público',
+    'inmueble.ningunaAnterior': 'Uso de espacio público',
+    'inmueble.serviciosHoteleria': 'Servicios de hotelería',
+    'inmueble.otrosServicios': 'Otros servicios de hotelería',
+    'inmueble.medidasCartel.width': 'Ancho del cartel',
+    'inmueble.medidasCartel.height': 'Alto del cartel',
+  };
+
   export default {
+    setup() {
+      return { v$: useVuelidate() };
+    },
     validations() {
       return {
         nroLegajo: { requiredIf: requiredIf(function () {
-          return (this.solicitante.tipoSolicitud == 'Baja' || this.solicitante.tipoSolicitud == 'Renovación' || this.solicitante.tipoSolicitud == 'Reempadronamiento' || this.solicitante.tipoSolicitud == 'Cambio de Titular') }) , numeric },
+          return (this.solicitante.tipoSolicitud == 'Baja' || this.solicitante.tipoSolicitud == 'Renovación' || this.solicitante.tipoSolicitud == 'Reempadronamiento' || this.solicitante.tipoSolicitud == 'Cambio de Titular') }) , soloDigitos: soloDigitos() },
         solicitante: {
           nombre: { required },
           apellido: { required },
-          dni: { required, numeric, maxLength: maxLength(9), minLength: minLength(7) },
-          cuit: { required, numeric, maxLength: maxLength(12), minLength: minLength(10) },
+          dni: { required, dniOPasaporte },
+          cuit: { required, soloDigitos: soloDigitos(), cantidadDigitos: cantidadDigitos(10, 12) },
+          cuitPersonaJuridica: {
+            requiredIf: requiredIf(function () {
+              return this.solicitante.esPersonaJuridica === 'true'
+            }),
+            soloDigitos: soloDigitos(),
+            cantidadDigitos: cantidadDigitos(10, 12),
+          },
           domicilioReal: { required },
-          telefono: { required, numeric },
+          telefono: { required, soloDigitos: soloDigitos(SEPARADORES_TELEFONO) },
           codigoPostal: { required, numeric, maxLength: maxLength(4), minLength: minLength(4) },
           localidad: { required },
           provincia: { required },
           mail: { required, email },
-          mail2: { required, email, sameAs: sameAs( function(){return this.solicitante.mail } ) },
+          mail2: { required, email, sameAs: sameAs(this.solicitante.mail) },
           esPropietario: { requiredIfAtLeastOneChecked: (value) => {
-              return value || this.solicitante.esTitular || (this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento';
+              return value || this.solicitante.esTitular || ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento';
             } },
           esTitular: { requiredIfAtLeastOneChecked: (value) => {
-              return value || this.solicitante.esPropietario || (this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento';
+              return value || this.solicitante.esPropietario || ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento';
             } },
         },
         inmueble: {
@@ -975,7 +1043,7 @@
                   break; // Termina la iteración si encuentra al menos uno seleccionado
                 }
               }
-              return alMenosUnoSeleccionado || !this.isHoteleria || !((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento');
+              return alMenosUnoSeleccionado || !this.isHoteleria || !(((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento');
             }
           },
           otrosServicios: { requiredIf: requiredIf(function () {
@@ -1038,19 +1106,19 @@
             return this.solicitante.esPersonaJuridica === 'true' })}},
           //Validaciones exclusivas de Habilitación
           constanciaCuit: { contenido:{requiredIf: requiredIf(function () {
-            return ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular')) }) } },
+            return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular')) }) } },
           constanciaIngresosBrutos: { contenido:{requiredIf: requiredIf(function () {
-            return ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular')|| this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) } },
+            return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular')|| this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) } },
           certificadoDomicilio: { contenido:{requiredIf: requiredIf(function () {
-            return ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular')|| this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) }
+            return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular')|| this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) }
           },
           libreDeudaSegHig: { contenido:{requiredIf: requiredIf(function () {
             return (this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Baja' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) }
           },
           plano: { contenido:{requiredIf: requiredIf(function () {
-            return ((this.solicitante.tipoSolicitud === 'Habilitación' || (this.solicitante.tipoSolicitud === 'Cambio de Titular' && this.solicitante.esModificacionesPlano === 'true'))) }) }},
+            return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || (this.solicitante.tipoSolicitud === 'Cambio de Titular' && this.solicitante.esModificacionesPlano === 'true'))) }) }},
           croquis: { contenido:{requiredIf: requiredIf(function () {
-            return this.rubroSeleccionado.croquis && !this.isHoteleria && ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular')) })}},
+            return this.rubroSeleccionado.croquis && !this.isHoteleria && (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular')) })}},
 
           //Validaciones exclusivas de Baja
           libreDeudaIB: { contenido:{ requiredIf: requiredIf(function () {
@@ -1066,7 +1134,7 @@
 
           //Validaciones con varias condiciones
           tituloPropiedad: { contenido:{ requiredIf: requiredIf(function () {
-            return ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación') || (
+            return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular') || this.solicitante.tipoSolicitud === 'Renovación') || (
               this.solicitante.tipoSolicitud === 'Baja' && this.solicitante.esPropietario && !this.solicitante.esTitular)
             }) }},
 
@@ -1109,6 +1177,7 @@
           apellido: '',
           dni: '',
           cuit: '',
+          cuitPersonaJuridica: '',
           razonSocial: '',
           domicilioReal: '',
           telefono: '',
@@ -1300,17 +1369,6 @@
           return true;
         }
 
-        // Usar Vuelidate para verificar que todos los campos requeridos estén completos
-        // Primero verificamos que no haya errores de validación
-        if (this.$v.$invalid) {
-          return false;
-        }
-
-        // Verificar errores de archivos demasiado grandes
-        if (Object.values(this.fileTooLargeError).some(error => !!error)) {
-          return false;
-        }
-
         // Verificar campos básicos del solicitante
         const camposSolicitante =
           this.solicitante.nombre &&
@@ -1345,7 +1403,7 @@
         if (!documentosBasicos) return false;
 
         // Verificar campos condicionales según tipo de solicitud
-        if (this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Titular') {
+        if ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular') {
           if (!this.documentos.constanciaCuit.contenido ||
               !this.documentos.constanciaIngresosBrutos.contenido ||
               !this.documentos.certificadoDomicilio.contenido ||
@@ -1354,7 +1412,7 @@
           }
 
           // Verificar plano para habilitación o cambio con modificaciones
-          if (this.solicitante.tipoSolicitud === 'Habilitación' ||
+          if ((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') ||
               (this.solicitante.tipoSolicitud === 'Cambio de Titular' && this.solicitante.esModificacionesPlano === 'true')) {
             if (!this.documentos.plano.contenido) return false;
           }
@@ -1423,6 +1481,7 @@
         // Verificar campos condicionales de persona jurídica
         if (this.solicitante.esPersonaJuridica === 'true') {
           if (!this.documentos.actaPersonaJuridica.contenido) return false;
+          if (!this.solicitante.cuitPersonaJuridica) return false;
         }
 
         return true;
@@ -1434,6 +1493,30 @@
           return !this.$v.$invalid && !Object.values(this.fileTooLargeError).some(error => !!error)
         }
         return true;
+      },
+      camposConError() {
+        const errores = Array.isArray(this.$v.$silentErrors) ? this.$v.$silentErrors : [];
+        const etiquetas = errores.map(({ $propertyPath }) => {
+          if (ETIQUETAS_CAMPOS[$propertyPath]) return ETIQUETAS_CAMPOS[$propertyPath];
+          const doc = $propertyPath.match(/^documentos\.(\w+)\.contenido$/);
+          if (doc) return this.documentos[doc[1]]?.nombreDocumento || doc[1];
+          return $propertyPath;
+        });
+        return [...new Set(etiquetas)];
+      },
+      archivosMuyPesados() {
+        return Object.keys(this.fileTooLargeError)
+          .filter((campo) => this.fileTooLargeError[campo])
+          .map((campo) => this.documentos[campo]?.nombreDocumento || campo);
+      },
+      captchaOk() {
+        return this.TEST_submit || !!this.captchaResponse;
+      },
+      puedeEnviar() {
+        return this.areAllFieldsComplete
+          && !this.$v.$invalid
+          && this.archivosMuyPesados.length === 0
+          && this.captchaOk;
       }
     },
     mounted() {
@@ -1443,10 +1526,29 @@
       grecaptcha.ready(() => {
       grecaptcha.render('captchaContainer', {
         sitekey: this.recaptchaSiteKey,
+        callback: (token) => {
+          this.captchaResponse = token;
+          this.captchaError = false;
+        },
+        'expired-callback': () => {
+          this.captchaResponse = null;
+        },
+        'error-callback': () => {
+          this.captchaResponse = null;
+        },
         });
       });
     },
     watch: {
+      'solicitante.dni'(v) { this.limpiarCampo(this.solicitante, 'dni', v) },
+      'solicitante.cuit'(v) { this.limpiarCampo(this.solicitante, 'cuit', v) },
+      'solicitante.cuitPersonaJuridica'(v) { this.limpiarCampo(this.solicitante, 'cuitPersonaJuridica', v) },
+      'solicitante.telefono'(v) { this.limpiarCampo(this.solicitante, 'telefono', v) },
+      'solicitante.codigoPostal'(v) { this.limpiarCampo(this.solicitante, 'codigoPostal', v) },
+      'solicitante.mail'(v) { this.limpiarCampo(this.solicitante, 'mail', v, { minusculas: true }) },
+      'solicitante.mail2'(v) { this.limpiarCampo(this.solicitante, 'mail2', v, { minusculas: true }) },
+      'inmueble.nro'(v) { this.limpiarCampo(this.inmueble, 'nro', v) },
+      'nroLegajo'(v) { this.limpiarCampo(this, 'nroLegajo', v) },
       'inmueble.carteles'(newValue) {
         // Si se deselecciona carteles, limpiar las medidas
         if (!newValue) {
@@ -1488,6 +1590,14 @@
           this.inmueble.ningunaAnterior = false;
         }
       },
+      'solicitante.esPersonaJuridica'(newValue) {
+        if (newValue !== 'true') {
+          this.solicitante.cuitPersonaJuridica = ''
+          if (this.$v.solicitante.cuitPersonaJuridica) {
+            this.$v.solicitante.cuitPersonaJuridica.$reset()
+          }
+        }
+      },
       'inmueble.mesas'(newValue) {
         // Si se selecciona cualquier otra opción, deseleccionar "Ninguna de las anteriores"
         if (newValue) {
@@ -1496,6 +1606,12 @@
       }
     },
     methods: {
+      limpiarCampo(obj, key, valor, { minusculas = false } = {}) {
+        if (typeof valor !== 'string') return;
+        let limpio = valor.replace(/[\s\u00A0\u200B-\u200D\u2060\uFEFF]/g, '');
+        if (minusculas) limpio = limpio.toLowerCase();
+        if (limpio !== valor) obj[key] = limpio;
+      },
       isCaptchaOK(){
           console.log("isCAPTCHAOK?? = " + (typeof grecaptcha !== 'undefined' && grecaptcha.getResponse().length > 0));
           this.captchaError = !(typeof grecaptcha !== 'undefined' && grecaptcha.getResponse().length > 0);
@@ -1528,7 +1644,7 @@
             console.log("this.$v.documentos.planillaAutorizacion.contenido.$error: " + this.$v.documentos.planillaAutorizacion.contenido.$error);
             console.log("this.solicitante.esPersonaJuridica: " + this.solicitante.esPersonaJuridica);
             console.log("this.$v.documentos.actaPersonaJuridica.contenido.$error: " + this.$v.documentos.actaPersonaJuridica.contenido.$error);
-            if(this.solicitante.tipoSolicitud==="Habilitación"){
+            if((this.solicitante.tipoSolicitud==="Habilitación" || this.solicitante.tipoSolicitud === "Cambio de Domicilio")){
               console.log("-*-*Validaciones Exclusivas de Habilitación*-*-");
               console.log("this.$v.inmueble.serviciosHoteleria.$error: " + this.$v.inmueble.serviciosHoteleria.$error);
               console.log("this.$v.inmueble.otrosServicios.$error: " + this.$v.inmueble.otrosServicios.$error);
@@ -1668,43 +1784,97 @@
             if (!this.$v.$invalid && !Object.values(this.fileTooLargeError).some(error => !!error) && this.isCaptchaOK()) {
               // Si no hay errores, envía el formulario
               console.log("ENVIANDO FORMULARIO ");
+              let paso = 'inicio';
+              let nroTramiteReservado = null;
               try {
 
               this.openPopup('FormLoading');
-              const documentosParaGuardar = {};
               if (this.solicitante.tipoSolicitud === 'Baja') {
                 this.inmueble.espacioPublico = false;
               }
-              // Recorrer los campos en this.documentos
+
+              // 1) Armar lista de archivos (sin base64: van directo a S3)
+              const filesMeta = [];
+              const blobsByCampo = {};
               for (const campo in this.documentos) {
                 const nombreDoc = this.documentos[campo].nombreDocumento;
                 const contenidoDoc = this.documentos[campo].contenido;
-
                 if (contenidoDoc instanceof Blob) {
-                  // Verificar que el campo sea un Blob válido (archivo PDF seleccionado)
-                  const fileBlob = new Blob([contenidoDoc], { type: contenidoDoc.type });
-
-                    // Agregar el archivo PDF a documentosParaGuardar
-                    documentosParaGuardar[campo] = {
-                      nombreDocumento: nombreDoc,
-                      contenido: {
-                        data: await this.blobToBase64(fileBlob),
-                        contentType: contenidoDoc.type,
-                      }
-                    };
-                  }
+                  const contentType = contenidoDoc.type || 'application/octet-stream';
+                  filesMeta.push({
+                    campo,
+                    nombreDocumento: nombreDoc,
+                    contentType,
+                  });
+                  blobsByCampo[campo] = contenidoDoc;
                 }
+              }
 
-              // Crear copia del inmueble sin la propiedad ningunaAnterior
-              const { ningunaAnterior, ...inmuebleParaEnviar } = this.inmueble;
+              // 2) Presign: reserva nroTramite + URLs PUT
+              paso = 'presign';
+              const { nroTramite, uploads } = await useHabilitacionesStore().presignDocumentos({
+                files: filesMeta.map(({ campo, nombreDocumento, contentType }) => ({
+                  campo,
+                  nombreDocumento,
+                  contentType,
+                })),
+              });
+              nroTramiteReservado = nroTramite;
+
+              const uploadsByCampo = {};
+              const uploadsByNombre = {};
+              for (const upload of uploads || []) {
+                if (upload.campo) uploadsByCampo[upload.campo] = upload;
+                uploadsByNombre[upload.nombreDocumento] = upload;
+              }
+
+              // 3) Subir con concurrencia 3, reintentos y fallback al proxy
+              paso = 'upload';
+              const documentosParaGuardar = {};
+
+              await this.mapWithConcurrency(filesMeta, 3, async (meta) => {
+                const upload = uploadsByCampo[meta.campo] || uploadsByNombre[meta.nombreDocumento];
+                if (!upload || !upload.uploadUrl) {
+                  throw new Error(`No se recibió URL de subida para ${meta.nombreDocumento}`);
+                }
+                const result = await this.uploadOneDocumento({
+                  meta,
+                  upload,
+                  blob: blobsByCampo[meta.campo],
+                  nroTramite,
+                });
+                documentosParaGuardar[meta.campo] = {
+                  nombreDocumento: result.nombreDocumento,
+                  url: result.url,
+                };
+              });
+
+              // 4) Crear trámite solo con metadatos + URLs (JSON chico)
+              paso = 'create';
+              const { ningunaAnterior, ...inmuebleSinNinguna } = this.inmueble;
+              // No enviar `id` de UI: Mongoose lo interpreta como `_id` y falla el cast a ObjectId.
+              const inmuebleParaEnviar = {
+                ...inmuebleSinNinguna,
+                serviciosHoteleria: (this.inmueble.serviciosHoteleria || []).map(
+                  ({ servicio, value }) => ({ servicio, value })
+                ),
+              };
+
+              const solicitanteParaEnviar = {
+                ...this.solicitante,
+                dni: quitarSeparadores(this.solicitante.dni),
+                cuit: quitarSeparadores(this.solicitante.cuit),
+                cuitPersonaJuridica: quitarSeparadores(this.solicitante.cuitPersonaJuridica),
+                telefono: quitarSeparadores(this.solicitante.telefono, SEPARADORES_TELEFONO),
+              };
 
               const habilitacion = {
                 documentos: documentosParaGuardar,
-                solicitante: this.solicitante,
+                solicitante: solicitanteParaEnviar,
                 inmueble: inmuebleParaEnviar,
-                nroLegajo: this.nroLegajo,
+                nroLegajo: quitarSeparadores(this.nroLegajo),
+                nroSolicitud: nroTramite,
               };
-              // habilitacion.nroTramite = nroTramite
               const response = await useHabilitacionesStore().create({
                 habilitacion,
                 notificacion: {
@@ -1715,11 +1885,26 @@
                   },
                 },
               });
-              //console.log(response.data)
               this.nroTramite = response.data
 
               this.openPopup('FormOk');
             } catch (e) {
+              console.error('Error al enviar trámite comercial:', e);
+              const httpStatus = e?.response?.status ?? e?.status ?? null;
+              const mensajeApi = e?.response?.data?.message || e?.message || String(e);
+              useHabilitacionesStore().logError({
+                paso,
+                nroSolicitud: nroTramiteReservado,
+                httpStatus,
+                codigoError: e?.code || e?.name || null,
+                mensaje: mensajeApi,
+                detalle: e?.stack || null,
+                contexto: {
+                  tipoSolicitud: this.solicitante?.tipoSolicitud,
+                  cuit: this.solicitante?.cuit,
+                  nroLegajo: this.nroLegajo,
+                },
+              });
               this.openPopup('FormError');
             }
           };
@@ -1764,6 +1949,7 @@
         this.solicitante.apellido = ''
         this.solicitante.dni = ''
         this.solicitante.cuit = ''
+        this.solicitante.cuitPersonaJuridica = ''
         this.solicitante.razonSocial = ''
         this.solicitante.domicilioReal = ''
         this.solicitante.telefono = ''
@@ -1916,6 +2102,85 @@
       wait(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
       },
+      async mapWithConcurrency(items, limit, fn) {
+        const results = new Array(items.length);
+        let nextIndex = 0;
+        const workerCount = Math.min(limit, items.length);
+        const workers = Array.from({ length: workerCount }, async () => {
+          while (nextIndex < items.length) {
+            const index = nextIndex;
+            nextIndex += 1;
+            results[index] = await fn(items[index], index);
+          }
+        });
+        await Promise.all(workers);
+        return results;
+      },
+      async putToS3(uploadUrl, blob, contentType) {
+        const putRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          body: blob,
+          headers: {
+            'Content-Type': contentType,
+          },
+        });
+        if (!putRes.ok) {
+          const err = new Error(`S3 PUT HTTP ${putRes.status}`);
+          err.status = putRes.status;
+          throw err;
+        }
+      },
+      async uploadOneDocumento({ meta, upload, blob, nroTramite }) {
+        const delays = [1000, 3000, 8000];
+        let current = upload;
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            await this.putToS3(current.uploadUrl, blob, current.contentType);
+            return {
+              nombreDocumento: meta.nombreDocumento,
+              url: current.url,
+              campo: meta.campo,
+            };
+          } catch (e) {
+            console.error(
+              `Error subiendo ${meta.nombreDocumento} (intento ${attempt + 1}):`,
+              e
+            );
+            if (attempt === delays.length) break;
+            const isNetworkError = !e || e.status == null;
+            if (isNetworkError && attempt >= 1) break;
+            if (e && (e.status === 403 || e.status === 401)) {
+              try {
+                const { uploads } = await useHabilitacionesStore().presignDocumentos({
+                  files: [{
+                    campo: meta.campo,
+                    nombreDocumento: meta.nombreDocumento,
+                    contentType: meta.contentType,
+                  }],
+                  nroSolicitud: nroTramite,
+                });
+                if (uploads && uploads[0]) current = uploads[0];
+              } catch (presignErr) {
+                console.error('Error re-presign:', presignErr);
+              }
+            }
+            await this.wait(delays[attempt]);
+          }
+        }
+        const data = await useHabilitacionesStore().uploadDocumentoProxy({
+          nroSolicitud: nroTramite,
+          nombreDocumento: meta.nombreDocumento,
+          campo: meta.campo,
+          key: current.key,
+          contentType: current.contentType,
+          blob,
+        });
+        return {
+          nombreDocumento: meta.nombreDocumento,
+          url: (data && data.url) || current.url,
+          campo: meta.campo,
+        };
+      },
       async onPrintTicket() {
         this.showPopupFormOk = false;
         this.printing = true;
@@ -1977,7 +2242,7 @@
   }
   @media (max-width: 480px) {
     .col-8{
-      max-width: 90%;
+      max-width: 100%;
     }
   }
   #captchaContainer{
@@ -1985,7 +2250,7 @@
   }
   .printing-modal .card-header h5,
   .comercio-comprobante-header h5 {
-    color: white !important;
+    color: var(--color-white) !important;
   }
   .printing-modal h5,
   .comercio-comprobante-header h5 {
@@ -2015,7 +2280,7 @@
     list-style: none;
     padding: 0;
     margin: 0 0 1.25rem;
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--gray-bs-300);
     border-radius: 0.375rem;
     overflow: hidden;
   }
@@ -2025,13 +2290,13 @@
     align-items: center;
     gap: 1rem;
     padding: 0.65rem 1rem;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid #f0f0f0;
   }
   .comprobante-datos li:last-child {
     border-bottom: none;
   }
   .comprobante-datos li:nth-child(odd) {
-    background-color: #f8f9fa;
+    background-color: var(--gray-bs-100);
   }
   .comprobante-label {
     font-weight: 600;
@@ -2049,7 +2314,7 @@
   .comprobante-value {
     text-align: right;
     font-weight: 600;
-    color: #333;
+    color: #353535;
   }
   .comprobante-notas {
     border-top: 1px solid #ccc;
@@ -2067,7 +2332,7 @@
     line-height: 1.45;
   }
   .green{
-      background-color:#0b6919;
+      background-color:#0c681a;
     }
   .centeredContainer{
     width:  auto;
@@ -2122,7 +2387,7 @@
     padding: 1.5rem 1rem;
   }
   .modal h5, .modal h3{
-    color: white !important;
+    color: var(--color-white) !important;
     font-weight: bold;
     font-size: 1.5rem;
   }
@@ -2143,7 +2408,7 @@
     color: #e53749 !important;
   }
   .modal-error p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     padding: 0 1rem;
   }
@@ -2218,9 +2483,9 @@
     border-radius: 1rem;
   }
   .section-card{
-    box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -webkit-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -moz-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
+    box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -webkit-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -moz-box-shadow: 0px 2px 5px 0px var(--shadow-card);
   }
   form p{
     font-weight: 600;
@@ -2243,11 +2508,14 @@
     box-sizing: border-box;
     padding: 0 1rem;
   }
+  fieldset fieldset {
+    padding: 0;
+  }
   legend {
     width: auto;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 0 0.5rem;
+    padding: 0;
   }
   legend h3 {
     max-width: 100%;

@@ -1,6 +1,6 @@
-<template>
+﻿<template>
   <div class="page main-background">
-    <Banner title="Recaudaciones" />
+    <Banner title="Pagos dobles" subtitle="Recaudaciones" />
 
     <div class="col-10 mainCarrousel" style="margin: auto; margin-top: 2rem">
             <b-carousel
@@ -8,7 +8,7 @@
             v-model="slide"
             :interval="4000"
             img-width="100%"
-            style="text-shadow: 1px 1px 2px #333;"
+            style="text-shadow: 1px 1px 2px #353535;"
             @sliding-start="onSlideStart"
             @sliding-end="onSlideEnd"
             >
@@ -21,11 +21,11 @@
             v-model="slide"
             :interval="4000"
             img-width="100%"
-            style="text-shadow: 1px 1px 2px #333;"
+            style="text-shadow: 1px 1px 2px #353535;"
             @sliding-start="onSlideStart"
             @sliding-end="onSlideEnd"
             >
-                <b-carousel-slide :img-src="bannerPagoDoble"></b-carousel-slide>
+                <b-carousel-slide :img-src="bannerPagoDobleMobile"></b-carousel-slide>
             </b-carousel>
         </div>
 
@@ -84,17 +84,17 @@
                   <p>Los <b>documentos</b> deberán encontrarse <b>digitalizados</b> (podés escanearlos o sacarles una foto) y deben <b>ser legibles</b>. Pueden encontrarse <b>en formato pdf o imagen</b> y tener un <b>peso máximo de 15 Mb</b>.</p>
                 </div>
                 <b-card border-variant="warning" align="center" class="importante-card" >
-                  <b-card-text>
-                    <b-row >
-                      <b-col md="2">
-                        <i class="bi bi-exclamation-triangle text-warning" style="font-size: 5em"></i>
+                  <div class="importante-body">
+                    <b-row class="align-items-center">
+                      <b-col cols="12" md="2" class="importante-aside">
+                        <i class="bi bi-exclamation-triangle text-warning"></i>
                         <p class="li-title"><u><b>¡Importante!</b></u></p>
                       </b-col>
-                      <b-col  md="10">
-                          <div class="li-row"><div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content">Una vez completado el formulario, el Dpto. Recaudaciones se comunicará a través del correo electrónico oficial (recaudaciones@gesell.gob.ar), indicándote los pasos a seguir.</div></div>
+                      <b-col cols="12" md="10">
+                          <div class="li-row"><div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content">Una vez completado el formulario, el Dpto. Recaudaciones se comunicará a través del correo electrónico oficial (<a href="mailto:recaudaciones@gesell.gob.ar" class="external-link">recaudaciones@gesell.gob.ar</a>), indicándote los pasos a seguir.</div></div>
                       </b-col>
                     </b-row>
-                  </b-card-text>
+                  </div>
                 </b-card>
             </div>
           </b-card>
@@ -236,11 +236,13 @@
 
 <script>
 import bannerPagoDoble from '~/assets/banner-pago-doble.png'
+import bannerPagoDobleMobile from '~/assets/cambio recaudaciones.png'
 
 export default {
   data(){
     return{
       bannerPagoDoble,
+      bannerPagoDobleMobile,
       slide: 0,
       showConfirmationPopup: false,
       showPopupA: false,
@@ -276,7 +278,7 @@ export default {
     proceedToFormAndGo() {
       if (!this.documentCheckboxChecked) return;
       this.proceedToForm();
-      this.$router.push('/recaudaciones/pagos_dobles/form');
+      this.$router.push('/tasas/pagos_dobles/form');
     },
     onSlideStart() {},
     onSlideEnd() {},
@@ -340,7 +342,7 @@ export default {
     display: block;
   }
   .col-8{
-    max-width: 90%;
+    max-width: 100%;
   }
   .botonera-container .row div{
     /*Opcion 1. 2 botones por fila*/
@@ -360,13 +362,27 @@ p, .li-content{
 }
 .importante-card .li-content{
   text-align: left;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
 }
-.importante-card .card-body{
+.importante-card .card-body,
+.importante-body{
   padding-bottom: 0.25rem;
 }
-.importante-card .col-md-2 .li-title{
-    margin-bottom: 1rem;
+.importante-aside{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.importante-aside > .bi{
+  display: block;
+  font-size: 4rem;
+  line-height: 1;
+}
+.importante-aside .li-title{
+  margin: 0.35rem 0 0;
+  line-height: 1.1;
 }
 .separador-top{
   border-top: 1px solid #ccc;
@@ -394,17 +410,17 @@ p, .li-content{
 .confirmation-popup-body p{
   text-align: center;
   font-size: 1.25rem;
-  color: black;
+  color: var(--color-dark);
 }
 .confirmation-popup-body .form-check{
   margin: auto;
   margin-top: 1rem;
 }
 .confirmation-popup-body .li-content{
-  color: black;
+  color: var(--color-dark);
 }
 .modal h5{
-  color: white !important;
+  color: var(--color-white) !important;
   font-weight: bold;
   font-size: 1.5rem;
 }
@@ -526,9 +542,9 @@ p, .li-content{
 .section-card{
   margin: 1rem 0;
   padding: 0.5rem 0;
-  box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-  -webkit-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-  -moz-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
+  box-shadow: 0px 2px 5px 0px var(--shadow-card);
+  -webkit-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+  -moz-box-shadow: 0px 2px 5px 0px var(--shadow-card);
 }
 .section-title {
   color: #0c681a !important;
@@ -622,7 +638,7 @@ ul{
 }
 .botonera-container .btn-container p{
   width: 55%;
-  color: green;
+  color: #0c681a;
   margin-left: 1rem;
   padding-left: 1rem;
   border-left: 1px solid grey;

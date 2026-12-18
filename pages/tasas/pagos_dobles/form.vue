@@ -254,18 +254,17 @@
     </fieldset>
 
     <b-card border-variant="warning" align="center" class="importante-card" >
-      <b-card-text>
-        <b-row >
-          <b-col md="2">
-            <i class="bi bi-exclamation-triangle text-warning" style="font-size: 5em"></i>
+      <div class="importante-body">
+        <b-row class="align-items-center">
+          <b-col cols="12" md="2" class="importante-aside">
+            <i class="bi bi-exclamation-triangle text-warning"></i>
             <p class="li-title"><u><b>¡Importante!</b></u></p>
           </b-col>
-          <b-col  md="10">
-              <div class="li-row"><div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content"><span>Una vez completado el formulario, el Dpto. Recaudaciones se comunicará a través del correo electrónico oficial (<a href="mailto:deptocomercio@gesell.gob.ar" class="external-link" target="_blank" >recaudaciones@gesell.gob.ar</a>).</span></div></div>
-              <!-- <div class="li-row"><div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content"><span><b>El trámite de baja comercial será efectivo una vez abonado el importe del mismo y obtenido el certificado respectivo.</b></span></div></div> -->
+          <b-col cols="12" md="10">
+              <div class="li-row"><div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content"><span>Una vez completado el formulario, el Dpto. Recaudaciones se comunicará a través del correo electrónico oficial (<a href="mailto:recaudaciones@gesell.gob.ar" class="external-link">recaudaciones@gesell.gob.ar</a>), indicándote los pasos a seguir.</span></div></div>
           </b-col>
         </b-row>
-      </b-card-text>
+      </div>
     </b-card>
     <div class="centeredContainer" style="min-width: 304px;">
       <b-form-group>
@@ -738,7 +737,7 @@ export default{
       this.endButton = true
     },
     async onResetParams(){
-      await this.$router.push('/recaudaciones/pagos_dobles')
+      await this.$router.push('/tasas/pagos_dobles')
       this.showPopupFormOk = false;
       this.showPopupFormLoading = false;
       this.printing = false;
@@ -809,10 +808,10 @@ export default{
   }
 }
 @media (max-width: 480px) {
-  .col-8{
-    max-width: 90%;
+    .col-8{
+      max-width: 100%;
+    }
   }
-}
 #captchaContainer{
   margin-bottom: 1rem;
 }
@@ -828,7 +827,7 @@ export default{
   padding: 0.85rem 1rem;
 }
 .pagos-dobles-comprobante-header h5 {
-  color: white !important;
+  color: var(--color-white) !important;
   margin: 0;
 }
 .pagos-dobles-comprobante-body {
@@ -844,7 +843,7 @@ export default{
   list-style: none;
   padding: 0;
   margin: 0 0 1.25rem;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--gray-bs-300);
   border-radius: 0.375rem;
   overflow: hidden;
 }
@@ -854,13 +853,13 @@ export default{
   align-items: center;
   gap: 1rem;
   padding: 0.65rem 1rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #f0f0f0;
 }
 .comprobante-datos li:last-child {
   border-bottom: none;
 }
 .comprobante-datos li:nth-child(odd) {
-  background-color: #f8f9fa;
+  background-color: var(--gray-bs-100);
 }
 .comprobante-label {
   font-weight: 600;
@@ -878,7 +877,7 @@ export default{
 .comprobante-value {
   text-align: right;
   font-weight: 600;
-  color: #333;
+  color: #353535;
 }
 .comprobante-notas {
   border-top: 1px solid #ccc;
@@ -896,7 +895,7 @@ export default{
   line-height: 1.45;
 }
 .green{
-    background-color:#0b6919;
+    background-color:#0c681a;
   }
 .centeredContainer{
   width:  auto;
@@ -956,7 +955,7 @@ ul{
   padding: 1.5rem 1rem;
 }
 .modal h5, .modal h3{
-  color: white !important;
+  color: var(--color-white) !important;
   font-weight: bold;
   font-size: 1.5rem;
 }
@@ -977,7 +976,7 @@ ul{
   color: #e53749 !important;
 }
 .modal-error p{
-  color: black;
+  color: var(--color-dark);
   font-weight: 500;
   padding: 0 1rem;
 }
@@ -1062,9 +1061,9 @@ form .card{
   border-radius: 1rem;
 }
 .section-card{
-  box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-  -webkit-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-  -moz-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
+  box-shadow: 0px 2px 5px 0px var(--shadow-card);
+  -webkit-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+  -moz-box-shadow: 0px 2px 5px 0px var(--shadow-card);
 }
 form p{
   font-weight: 600;
@@ -1119,11 +1118,25 @@ h5{
 .importante-card .li-content span{
   font-weight: 500;
 }
-.importante-card .card-body{
+.importante-card .card-body,
+.importante-body{
   padding-bottom: 0.25rem;
 }
-.importante-card .col-md-2 .li-title{
-  margin-bottom: 1rem;
+.importante-aside{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.importante-aside > .bi{
+  display: block;
+  font-size: 4rem;
+  line-height: 1;
+}
+.importante-aside .li-title{
+  margin: 0.35rem 0 0;
+  line-height: 1.1;
 }
 .li-icon, .li-title{
   font-weight: 600;

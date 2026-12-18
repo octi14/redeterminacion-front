@@ -10,7 +10,7 @@
           <i v-else-if="estadoIcono === 'correcto'" class="bi bi-check-circle-fill text-success" style="font-size: 4rem"></i>
           <i v-else-if="estadoIcono === 'loading'" class="bi bi-arrow-clockwise text-success" style="font-size: 5rem"></i>
           <i v-else-if="estadoIcono === 'revision'" class="bi bi-clipboard2-check text-warning" style="font-size: 4rem"></i>
-          
+
       </div>
       <div class="periodo-header">
           <b-card-text><h2>Período {{ periodo + 1 }}</h2></b-card-text>
@@ -183,24 +183,50 @@
               </b-col>
           </b-row>
       </b-card-text>
-      <b-row v-if="estadoActual == 2 || estadoActual == 3 || estadoActual == 4 || estadoActual == 8">
-          <b-col v-if="facturas && facturas[periodo]">
-              <b-button class="btn-show-ticket" variant="outline-primary" @click="openDocumento(facturas[periodo])"><i class="bi bi-eye"></i></b-button>
-          </b-col>
-      </b-row>
+      <div v-if="archivoNoEncontrado" class="archivo-missing-msg px-3 pb-2">
+          <p class="texto-exp text-danger mb-0">
+            <b>No se encontró el archivo de este período.</b>
+          </p>
+      </div>
       <div class="btn-abajo-container">
-          <div class="btn-group card-actions-row">
-              <div v-if="estadoActual == 9 || estadoActual == 10 || estadoActual == 11 || estadoActual == 12" class="card-actions-row">
-                  <b-button @click="AvanzarPaso" variant="success" class="btn-approve" :disabled="(estadoActual == 11) && (!motivo)" v-if="(estadoActual == 11) && (!motivo)"><span>Aceptar</span></b-button>
-                  <b-button @click="AvanzarPaso" variant="success" class="btn-approve" v-else><span>Aceptar</span></b-button>
-                  <b-button @click="RetrocederPaso" variant="danger" class="btn-cancel"><span>Cancelar</span></b-button>
-              </div>
-              <div v-else-if="estadoActual == 2 || estadoActual == 8" class="card-actions-row">
-                  <b-button @click="AprobarTicket" variant="success" class="btn-approve"><span>Aprobar</span></b-button>
-                  <b-button @click="RechazarTicket" variant="danger" class="btn-cancel"><span>Rechazar</span></b-button>
-              </div>
-              <div v-else-if="estadoActual == 3 || estadoActual == 4 || estadoActual == 5" class="card-actions-row card-actions-row-center">
-                  <i class="bi bi-pencil-square text-dark btn-rectific" role="button" tabindex="0" @click="RectificarTicket"></i>
+          <div class="card-actions-stack">
+              <b-button
+                v-if="mostrarVerArchivo"
+                class="btn-show-ticket"
+                variant="outline-primary"
+                title="Ver archivo"
+                aria-label="Ver archivo"
+                @click="openDocumento(facturas[periodo])"
+              >
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </b-button>
+
+              <div
+                class="card-actions-row"
+                :class="{
+                  'card-actions-row-center': estadoActual == 3 || estadoActual == 4 || estadoActual == 5,
+                  'card-actions-row-spread': estadoActual == 2 || estadoActual == 8 || estadoActual == 9 || estadoActual == 10 || estadoActual == 11 || estadoActual == 12,
+                }"
+              >
+                  <div v-if="estadoActual == 9 || estadoActual == 10 || estadoActual == 11 || estadoActual == 12" class="card-actions-pair">
+                      <b-button @click="AvanzarPaso" variant="success" class="btn-approve" :disabled="(estadoActual == 11) && (!motivo)" v-if="(estadoActual == 11) && (!motivo)"><span>Aceptar</span></b-button>
+                      <b-button @click="AvanzarPaso" variant="success" class="btn-approve" v-else><span>Aceptar</span></b-button>
+                      <b-button @click="RetrocederPaso" variant="danger" class="btn-cancel"><span>Cancelar</span></b-button>
+                  </div>
+                  <div v-else-if="estadoActual == 2 || estadoActual == 8" class="card-actions-pair">
+                      <b-button @click="AprobarTicket" variant="success" class="btn-approve"><span>Aprobar</span></b-button>
+                      <b-button @click="RechazarTicket" variant="danger" class="btn-cancel"><span>Rechazar</span></b-button>
+                  </div>
+                  <i
+                    v-else-if="estadoActual == 3 || estadoActual == 4 || estadoActual == 5"
+                    class="bi bi-pencil-square text-dark btn-rectific"
+                    role="button"
+                    tabindex="0"
+                    title="Rectificación manual"
+                    aria-label="Rectificación manual"
+                    @click="RectificarTicket"
+                    @keydown.enter.prevent="RectificarTicket"
+                  ></i>
               </div>
           </div>
       </div>
@@ -317,6 +343,22 @@ export default {
     },
     observacionPeriodo() {
       return this.facturaPeriodo?.observaciones || ''
+    },
+    facturasCargadas() {
+      return this.facturas != null
+    },
+    archivoPeriodoDoc() {
+      return this.facturas?.[this.periodo] || null
+    },
+    archivoNoEncontrado() {
+      if (!this.facturasCargadas) return false
+      if (![2, 3, 4, 8].includes(this.estadoActual)) return false
+      const doc = this.archivoPeriodoDoc
+      if (doc?.error) return true
+      return !doc?.data
+    },
+    mostrarVerArchivo() {
+      return [2, 3, 4, 8].includes(this.estadoActual) && !!this.archivoPeriodoDoc?.data
     },
   },
   validations: {
@@ -443,10 +485,35 @@ export default {
           this.playAnimation(() => {
               },nextCard);
       },
+      sanitizarFacturasParaUpdate(facturas) {
+        // El back ignora URLs del cliente; no las mandamos para no reintroducir cruces.
+        return (Array.isArray(facturas) ? facturas : []).map((f) => {
+          if (f == null) return null
+          return {
+            observaciones: f.observaciones || '',
+            rectificando: !!f.rectificando,
+          }
+        })
+      },
+      periodoTieneArchivoValido() {
+        if (this.archivoPeriodoDoc?.data) return true
+        const url = this.facturaPeriodo?.url
+        if (!url || !this.tramite) return false
+        try {
+          const key = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''))
+          const expected = `abierto-anual/${this.tramite.cuit}_${this.tramite.nroLegajo}_${this.periodo}.`
+          return key.startsWith(expected)
+        } catch {
+          return false
+        }
+      },
       async AvanzarPaso() {
         var nextCard = null;
-        var facturas = JSON.parse(JSON.stringify(this.tramite.facturas)); // Clonar el objeto para no mutar el estado Vuex
-        var status = JSON.parse(JSON.stringify(this.tramite.status)); // Clonar el objeto para no mutar el estado Vuex
+        var facturas = JSON.parse(JSON.stringify(this.tramite.facturas || []));
+        var status = JSON.parse(JSON.stringify(this.tramite.status || []));
+        while (facturas.length < 3) facturas.push(null)
+        while (status.length < 3) status.push('Incompleto')
+
         switch (this.estadoActual) {
             case 9:
                 nextCard = 7;
@@ -461,6 +528,13 @@ export default {
                 }
                 break;
             case 10:
+                if (!this.periodoTieneArchivoValido()) {
+                  this.showToast(
+                    'No se puede aprobar: no hay un archivo válido para este período.',
+                    { variant: 'danger', title: 'Abierto anual' }
+                  )
+                  return
+                }
                 nextCard = 3;
                 status[this.periodo] = "Correcto";
                 break;
@@ -470,29 +544,37 @@ export default {
             case 12:
                 nextCard = 4;
                 status[this.periodo] = "Incorrecto";
-                facturas[this.periodo].observaciones = this.motivo;
-                console.log(facturas)
+                if (!facturas[this.periodo]) {
+                  facturas[this.periodo] = { observaciones: this.motivo || '', rectificando: false }
+                } else {
+                  facturas[this.periodo].observaciones = this.motivo;
+                }
                 break;
             default:
                 nextCard = this.estadoActual;
         }
         const id = this.tramite.id;
         if (this.estadoActual != 11) {
-            await useAbiertoAnualStore().update({
-                id,
-                tramite: {
-                    facturas: facturas,
-                    status: status,
-                }
-            }).then(response => {
-                this.playAnimation(() => { }, nextCard);
-            }).catch(error => {
-                this.playAnimation(() => { console.log("13") }, 13);
-            });
-        }else{
+            try {
+              await useAbiertoAnualStore().update({
+                  id,
+                  tramite: {
+                      facturas: this.sanitizarFacturasParaUpdate(facturas),
+                      status: status,
+                  }
+              })
+              this.playAnimation(() => { }, nextCard);
+            } catch (error) {
+              const msg =
+                error?.response?.data?.message ||
+                error?.message ||
+                'No se pudo guardar el cambio de este período.'
+              this.showToast(msg, { variant: 'danger', title: 'Abierto anual' })
+              this.playAnimation(() => { }, 13);
+            }
+        } else {
           this.playAnimation(() => { }, nextCard);
         }
-        console.log("AvanzarPaso : nextCard -> " + nextCard);
     },
 
       RetrocederPaso() {
@@ -656,8 +738,11 @@ export default {
 @import "~/assets/css/abierto-anual-card-shared.css";
 
 .abierto-anual-card-shell {
-  max-width: 30rem;
+  max-width: min(30rem, 100%);
   width: 100%;
+  box-sizing: border-box;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
 }
 
 @media (max-width: 1200px){
@@ -712,9 +797,16 @@ export default {
   min-height: 780px;
   max-width: 100% !important;
   width: 100%;
+  display: flex;
+  flex-direction: column;
 }
+#aaCard :deep(.card-body),
 #aaCard .card-body{
-  padding: 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 780px;
+  padding: 1rem 3rem 1.25rem;
 }
 .modal-content div{
   text-align: center;
@@ -747,6 +839,13 @@ display: none;
 }
 .li-title{
 margin-bottom: 0.3rem;
+}
+.archivo-missing-msg {
+  text-align: center;
+}
+.archivo-missing-msg .texto-exp {
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 .periodo-esperando-card, .ticket-ok-card, .ticket-enviando-card, .ticket-enviando-fail-card, .ticket-revision-card, .rectificacion-card, .action-confirmation-card{
   margin-top: 4rem;
@@ -820,23 +919,49 @@ margin-bottom: 0.3rem;
 }
 .btn-abajo-container{
   width: 80%;
-  position: absolute;
-  bottom: 15px;
-  left: 10%;
+  position: static;
+  margin: auto auto 0.75rem;
+  left: auto;
+  bottom: auto;
+  z-index: 1;
+}
+.card-actions-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 1.25rem auto 0;
 }
 .card-actions-row {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   width: 100%;
-  gap: 0.5rem;
+  gap: 1rem;
+  margin: 0;
 }
 .card-actions-row-center {
   justify-content: center;
 }
-.card-actions-row .btn {
+.card-actions-row-spread {
+  justify-content: space-between;
+}
+.card-actions-pair {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.card-actions-row .btn-approve,
+.card-actions-row .btn-cancel {
   flex: 0 1 45%;
   max-width: 8rem;
   margin-top: 0;
@@ -850,18 +975,20 @@ margin-bottom: 0.3rem;
   width: 8rem;
 }
 .btn-show-ticket{
-  width: 100%;
-  margin-top: 2rem;
-}
-.btn-group{
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  margin: 1rem auto;
-  text-align: center;
+  flex: 0 0 auto;
+  width: 3.5rem;
+  min-width: 3.5rem;
+  max-width: 3.5rem;
+  margin-top: 0;
+  padding: 0.5rem;
 }
 .btn-rectific{
   cursor: pointer;
+  font-size: 1.75rem;
+  line-height: 1;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
 }
 .btn-cancel{
   background-color: #e53749;

@@ -105,6 +105,24 @@
 
           <!-- Activity Feed Column (70%) -->
           <div class="col-lg-8 col-md-12">
+            <div class="activity-tabs" role="tablist">
+              <button
+                v-for="tab in tabs"
+                :key="tab.value"
+                type="button"
+                role="tab"
+                :aria-selected="activeTab === tab.value"
+                class="activity-tabs__btn"
+                :class="{ 'activity-tabs__btn--active': activeTab === tab.value }"
+                @click="setTab(tab.value)"
+              >
+                <i :class="tab.icon"></i>
+                <span>{{ tab.label }}</span>
+                <b-badge pill :variant="activeTab === tab.value ? 'light' : 'secondary'">
+                  {{ tab.value === 'anonimos' ? anonymousCount : registeredCount }}
+                </b-badge>
+              </button>
+            </div>
             <div class="activity-section">
               <UserActivityFeed
                 :limit="itemsPerPage"
@@ -177,6 +195,11 @@ export default {
       itemsPerPage: 50,
       loadMode: 'last30', // 'last30' | 'all'
       loadingAll: false,
+      activeTab: 'registrados',
+      tabs: [
+        { value: 'registrados', label: 'Registrados', icon: 'bi bi-person-check' },
+        { value: 'anonimos', label: 'Anónimos', icon: 'bi bi-incognito' }
+      ],
 
       paginationOptions: [
         { value: 10, text: '10 por página' },
@@ -210,9 +233,17 @@ export default {
       return this.showRecent ? this.recent : this.all
     },
 
-    // Aplicar filtros locales (solo por usuario)
+    anonymousCount() {
+      return this.currentActivities.filter(this.isAnonymous).length
+    },
+
+    registeredCount() {
+      return this.currentActivities.length - this.anonymousCount
+    },
+
     filteredActivities() {
-      let activities = this.currentActivities
+      const wantAnon = this.activeTab === 'anonimos'
+      let activities = this.currentActivities.filter(a => this.isAnonymous(a) === wantAnon)
       if (this.userFilter) {
         const filter = this.userFilter.toLowerCase()
         activities = activities.filter(activity =>
@@ -269,6 +300,16 @@ export default {
       } finally {
         this.loadingAll = false
       }
+    },
+
+    isAnonymous(activity) {
+      const id = (activity.userId || '').trim().toLowerCase()
+      return !id || id === 'usuario anónimo' || id === 'usuario anonimo'
+    },
+
+    setTab(tab) {
+      this.activeTab = tab
+      this.currentPage = 1
     },
 
     // Métodos de paginación
@@ -386,12 +427,12 @@ export default {
 
 <style scoped>
 .page-header {
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--gray-bs-200);
   padding-bottom: 1rem;
 }
 
 .page-title {
-  color: #495057;
+  color: var(--gray-bs-700);
   font-weight: 600;
   margin-bottom: 0.5rem;
 }
@@ -403,11 +444,11 @@ export default {
 
 /* --- Filters section --- */
 .filters-section {
-  background: linear-gradient(to bottom, #fafbfc 0%, #f4f6f8 100%);
+  background: #f0f0f0;
   padding: 1.5rem 1.75rem;
   border-radius: 12px;
-  border: 1px solid #e8eaed;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--gray-bs-200);
+  box-shadow: 0 1px 3px var(--shadow-soft);
 }
 
 .filters-section__grid {
@@ -423,7 +464,7 @@ export default {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #5f6368;
+  color: #666666;
   margin-bottom: 0.4rem;
 }
 
@@ -437,14 +478,14 @@ export default {
 .filter-block__input,
 .filter-block__select {
   border-radius: 8px;
-  border-color: #dadce0;
+  border-color: var(--gray-bs-300);
   font-size: 0.9rem;
 }
 
 .filter-block__input:focus,
 .filter-block__select:focus {
-  border-color: #1a73e8;
-  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+  border-color: #2a43a1;
+  box-shadow: 0 0 0 2px var(--primary-focus);
 }
 
 .filter-block__dates-row {
@@ -460,7 +501,7 @@ export default {
 }
 
 .filter-block__dates-sep {
-  color: #9aa0a6;
+  color: var(--gray-bs-500);
   font-weight: 500;
 }
 
@@ -493,33 +534,67 @@ export default {
 .filters-section__hint {
   margin-top: 1.25rem;
   padding-top: 1rem;
-  border-top: 1px solid #e8eaed;
+  border-top: 1px solid var(--gray-bs-200);
   font-size: 0.85rem;
-  color: #5f6368;
+  color: #666666;
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
 }
 
 .filters-section__hint-icon {
-  color: #1a73e8;
+  color: #2a43a1;
   font-size: 1rem;
   flex-shrink: 0;
   margin-top: 0.1rem;
 }
 
 
+.activity-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.activity-tabs__btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--gray-bs-300);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gray-bs-700);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.activity-tabs__btn--active {
+  background: #2a43a1;
+  border-color: #2a43a1;
+  color: #fff;
+}
+
+@media (min-width: 768px) {
+  .activity-tabs__btn {
+    flex: 0 0 auto;
+  }
+}
+
 .activity-section {
   background: #fff;
   border-radius: 8px;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--gray-bs-200);
   padding: 1.5rem;
 }
 
 .pagination-section {
-  background: #f8f9fa;
+  background: var(--gray-bs-100);
   border-radius: 8px;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--gray-bs-200);
   padding: 1rem;
 }
 

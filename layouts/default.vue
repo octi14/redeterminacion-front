@@ -6,7 +6,7 @@
     <div id="app-content" class="mt-5">
       <slot />
       <ModalSessionTimeout :mostrarModal="showSessionTimeoutModal" />
-      <ModalMoratoria2026 v-model:mostrar-modal="mostrarMoratoria" />
+      <ModalTasasHome v-model:mostrar-modal="mostrarPopupTasas" />
     </div>
     <Foot />
   </div>
@@ -14,24 +14,23 @@
 
 <script>
 import { forceCloseAllModals } from '~/utils/modalCleanup'
-
-// La moratoria 2026 venció el 31/8/2026: después de esa fecha el aviso no se muestra más.
-const FIN_MORATORIA_2026 = new Date('2026-09-01T00:00:00-03:00')
+import ProvinciaNetService from '~/service/provinciaNet.js'
 
 export default {
   name: 'Default',
   provide() {
     return {
-      closeMoratoriaModal: () => {
-        this.cerrarMoratoria()
+      closeHomePopup: () => {
+        this.cerrarPopupTasas()
       },
     }
   },
   data() {
     return {
       sessionExpired: false,
-      manualLogout: false, // Bandera para detectar logout manual
-      mostrarMoratoria: false,
+      manualLogout: false,
+      mostrarPopupTasas: false,
+      pagoTasaUrbanaPublico: false,
     };
   },
   computed: {
@@ -62,17 +61,12 @@ export default {
       if (!import.meta.client) return
       // Ya en el login el aviso cumplió su función: sin esto reaparece al volver al inicio sin loguearse.
       if (newPath === '/login') this.sessionExpired = false
-      if (newPath !== '/') {
-        this.mostrarMoratoria = false
-      } else if (this.debeMostrarMoratoria()) {
-        this.mostrarMoratoria = true
+      if (newPath === '/' && this.debeMostrarPopupTasas()) {
+        this.mostrarPopupTasas = true
+      } else {
+        this.mostrarPopupTasas = false
       }
       forceCloseAllModals()
-    },
-    mostrarMoratoria(visible) {
-      if (!visible && import.meta.client) {
-        localStorage.setItem('moratoria2026cerrada', '1')
-      }
     },
   },
   mounted() {
@@ -82,10 +76,8 @@ export default {
       this.sessionExpired = this.checkTokenExpired(this.token);
     }
 
-    if (import.meta.client && this.$route?.path === '/' && this.debeMostrarMoratoria()) {
-      this.$nextTick(() => {
-        this.mostrarMoratoria = true
-      })
+    if (import.meta.client) {
+      this.loadPagoUrbanaConfig()
     }
 
     // Escuchar el evento de logout manual
@@ -94,14 +86,26 @@ export default {
     });
   },
   methods: {
-    debeMostrarMoratoria() {
-      if (!import.meta.client || new Date() >= FIN_MORATORIA_2026) return false
-      return !localStorage.getItem('moratoria2026cerrada')
+    async loadPagoUrbanaConfig() {
+      try {
+        const response = await ProvinciaNetService.getConfiguracion(this.$axios)
+        const data = response?.data || response
+        this.pagoTasaUrbanaPublico = data?.habilitada === true
+      } catch (_) {
+        this.pagoTasaUrbanaPublico = false
+      }
+      if (this.$route?.path === '/' && this.debeMostrarPopupTasas()) {
+        this.mostrarPopupTasas = true
+      }
     },
-    cerrarMoratoria() {
-      this.mostrarMoratoria = false
+    debeMostrarPopupTasas() {
+      if (!import.meta.client) return false
+      return this.pagoTasaUrbanaPublico && !localStorage.getItem('popupTasasHomeCerrado')
+    },
+    cerrarPopupTasas() {
+      this.mostrarPopupTasas = false
       if (import.meta.client) {
-        localStorage.setItem('moratoria2026cerrada', '1')
+        localStorage.setItem('popupTasasHomeCerrado', '1')
       }
     },
     checkTokenExpired(token) {

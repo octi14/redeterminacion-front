@@ -129,6 +129,7 @@ const formatExtendedFile = (FileResponse) => {
   apellido: FileResponse.solicitante.apellido,
   dni: FileResponse.solicitante.dni,
   cuit: FileResponse.solicitante.cuit,
+  cuitPersonaJuridica: FileResponse.solicitante.cuitPersonaJuridica ?? null,
   razonSocial: FileResponse.solicitante.razonSocial,
   domicilioReal: FileResponse.solicitante.domicilioReal,
   telefono: FileResponse.solicitante.telefono,
@@ -199,6 +200,54 @@ export default {
     const createdFile = await axios.$post('/habilitaciones', { habilitacion, notificacion });
 
     return createdFile;
+  },
+
+  /**
+   * Reserva nro de trámite y URLs firmadas PUT a S3.
+   * Si se pasa nroSolicitud, no incrementa la ticketera (reintento de un archivo).
+   * @param {Array<{ campo?: string, nombreDocumento: string, contentType: string }>} files
+   * @param {number} [nroSolicitud]
+   */
+  presignDocumentos: async (axios, { files, nroSolicitud }) => {
+    const body = { files };
+    if (nroSolicitud != null && nroSolicitud !== '') {
+      body.nroSolicitud = nroSolicitud;
+    }
+    const response = await axios.$post('/habilitaciones/presign', body);
+    return response.data;
+  },
+
+  logError: async (axios, payload) => {
+    try {
+      await axios.$post('/habilitaciones/error-log', payload);
+    } catch (e) {
+      console.error('No se pudo registrar error de trámite:', e);
+    }
+  },
+
+  /**
+   * Fallback: sube UN archivo binario por el back si el PUT directo a S3 falla.
+   */
+  uploadDocumentoProxy: async (_axios, { nroSolicitud, nombreDocumento, campo, key, contentType, blob }) => {
+    const config = useRuntimeConfig();
+    const base = String(config.public.apiBase || '').replace(/\/?$/, '/');
+    const res = await fetch(`${base}habilitaciones/upload-proxy`, {
+      method: 'POST',
+      body: blob,
+      headers: {
+        'Content-Type': contentType || 'application/octet-stream',
+        'x-nro-solicitud': String(nroSolicitud),
+        'x-nombre-documento': encodeURIComponent(nombreDocumento || ''),
+        'x-campo': campo || '',
+        'x-s3-key': encodeURIComponent(key || ''),
+        'x-content-type': contentType || 'application/octet-stream',
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`upload-proxy HTTP ${res.status}`);
+    }
+    const json = await res.json().catch(() => ({}));
+    return json.data ?? json;
   },
   update: async (axios, id, { habilitacion, notificacion }) => {
     axios.setHeader('Access-Control-Allow-Origin', true)

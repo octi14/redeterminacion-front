@@ -34,7 +34,7 @@
         <div class="col mx-auto" v-if="habilitacion.status === 'Finalizada' || !esHabilitacion">
           <div class="h5 d-flex align-items-center justify-content-center">
             <span>Número de expediente:</span>
-            <b class="text-success ml-1">{{ habilitacion.nroExpediente || '—' }}</b>
+            <b class="text-success ml-1">{{ textoExpediente(habilitacion.nroExpediente) }}</b>
           </div>
           <div class="h5 d-flex align-items-center justify-content-center" v-if="!esHabilitacion">
             <span>Alcance:</span>
@@ -44,11 +44,11 @@
             <span>Legajo:</span>
             <b class="text-success ml-1">{{ habilitacion.nroLegajo || '—' }}</b>
           </div>
-        </div>        
+        </div>
         <div class="row justify-content-center mt-3" v-if="adminMaster">
           <div class="h5 d-flex align-items-center justify-content-center">
             <span>Visibilidad:</span>
-            <span :class="getStatusClass(habilitacion.status)" class="ml-2"> 
+            <span :class="getStatusClass(habilitacion.status)" class="ml-2">
               <i :class="visibleLocal ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
               <span v-if="visibleLocal">Visible</span>
               <span v-else>Invisible</span>
@@ -127,7 +127,7 @@
       </div>
 
       <!--Datos del solicitante-->
-      <b-card no-body class="container col-md-6 col-sm-8 shadow-card mt-4 mx-auto">
+      <b-card no-body class="internal-use-detail-card shadow-card mt-4 mx-auto">
           <div class="col mx-auto">
             <div class="container text-center mx-auto">
               <div class="row align-items-center">
@@ -180,6 +180,14 @@
                 <a>{{ habilitacion.cuit }}</a>
               </p>
             </div>
+            <div class="layout" v-if="habilitacion.cuitPersonaJuridica != null && habilitacion.cuitPersonaJuridica !== ''">
+              <p class="col col-main">
+                <strong>CUIT de la Persona Jurídica</strong><br>
+              </p>
+              <p class="col col-complementary" role="complementary">
+                <a>{{ habilitacion.cuitPersonaJuridica }}</a>
+              </p>
+            </div>
             <div class="layout">
               <p class="col col-main">
                 <strong>Razón social</strong><br>
@@ -218,7 +226,7 @@
     </template>
         <!-- Datos del inmueble -->
     <template v-if="habilitacion && adminComercio">
-      <div class="container col-md-6 col-sm-8 card shadow-card mt-4 mx-auto">
+      <div class="internal-use-detail-card card shadow-card mt-4 mx-auto">
           <div class="col mx-auto">
             <div class="container text-center mx-auto">
               <div class="row align-items-center">
@@ -344,7 +352,7 @@
     </template>
     <!-- Documentación -->
     <template v-if="habilitacion && adminComercio">
-      <div class="container col-md-6 col-sm-8 card shadow-card mt-4 mb-3 mx-auto">
+      <div class="internal-use-detail-card card shadow-card mt-4 mb-3 mx-auto">
         <!-- Resto del contenido del componente -->
         <div class="col mx-auto">
           <div class="container text-center mx-auto">
@@ -364,23 +372,21 @@
             </div>
             <div class="col-2 text-center">
               <strong>Revisión</strong>
-              <div class="mt-1 d-flex flex-column align-items-center">
-                <small class="text-muted mb-1">Todos:</small>
-                <div class="d-flex justify-content-center flex-wrap">
-                  <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="revisionTodosDocumentos" id="todosDocumentosCorrecto"
-                           @change="marcarTodosDocumentos('correcto')">
-                    <label class="form-check-label text-success" for="todosDocumentosCorrecto" title="Marcar todos los documentos como correctos">
-                      <i class="bi bi-check-circle-fill"></i>
-                    </label>
-                  </div>
-                  <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="revisionTodosDocumentos" id="todosDocumentosIncorrecto"
-                           @change="marcarTodosDocumentos('incorrecto')">
-                    <label class="form-check-label text-danger" for="todosDocumentosIncorrecto" title="Marcar todos los documentos como incorrectos">
-                      <i class="bi bi-x-circle-fill"></i>
-                    </label>
-                  </div>
+              <div class="mt-1 docs-revision-todos">
+                <small class="text-muted">Todos:</small>
+                <div class="form-check form-check-inline m-0">
+                  <input class="form-check-input" type="radio" name="revisionTodosDocumentos" id="todosDocumentosCorrecto"
+                         @change="marcarTodosDocumentos('correcto')">
+                  <label class="form-check-label text-success" for="todosDocumentosCorrecto" title="Marcar todos los documentos como correctos">
+                    <i class="bi bi-check-circle-fill"></i>
+                  </label>
+                </div>
+                <div class="form-check form-check-inline m-0">
+                  <input class="form-check-input" type="radio" name="revisionTodosDocumentos" id="todosDocumentosIncorrecto"
+                         @change="marcarTodosDocumentos('incorrecto')">
+                  <label class="form-check-label text-danger" for="todosDocumentosIncorrecto" title="Marcar todos los documentos como incorrectos">
+                    <i class="bi bi-x-circle-fill"></i>
+                  </label>
                 </div>
               </div>
             </div>
@@ -421,7 +427,7 @@
               </div>
             </div>
             <!-- Línea separadora entre documentos -->
-            <hr v-if="documento && index < Object.keys(documentos).length - 1" class="my-1" style="border-color: #dee2e6; border-width: 1px;">
+            <hr v-if="documento && index < Object.keys(documentos).length - 1" class="my-1" style="border-color: var(--gray-bs-300); border-width: 1px;">
           </div>
         </div>
         <div class="justify-content-center mx-auto" v-else>
@@ -435,7 +441,7 @@
 
     <!-- Turno (de existir) -->
     <template v-if="habilitacion && turno && adminComercio">
-      <div class="container col-md-6 col-sm-8 card shadow-card mt-4 mb-3 mx-auto">
+      <div class="internal-use-detail-card card shadow-card mt-4 mb-3 mx-auto">
         <!-- Resto del contenido del componente -->
         <div class="col mx-auto">
           <div class="container text-center mx-auto">
@@ -488,19 +494,28 @@
       </div>
     </template>
 
-    <!-- Botón Finalizar Revisión - Prominente y en su propia fila -->
-    <div class="text-center my-4" v-if="jefeComercio && habilitacion && habilitacion.status === 'En revisión'">
-      <b-button
-        @click="onFinalizarRevision"
-        variant="success"
-        class="px-4 py-2"
-        :disabled="!documentos || documentos === null"
-      >
-        <i v-if="documentos && documentos !== null" class="bi bi-check-circle-fill"></i>
-        <b-spinner v-else small class="mr-2"></b-spinner>
-        <span v-if="documentos && documentos !== null">Finalizar Revisión</span>
-        <span v-else>Esperando documentos...</span>
-      </b-button>
+    <!-- Botones Finalizar Revisión / Rechazar trámite -->
+    <div class="text-center my-4 px-3" v-if="jefeComercio && habilitacion && habilitacion.status === 'En revisión'">
+      <div class="revision-actions-row">
+        <b-button
+          @click="onFinalizarRevision"
+          variant="success"
+          class="px-3 px-md-4 py-2 revision-action-btn"
+          :disabled="!documentos || documentos === null"
+        >
+          <i v-if="documentos && documentos !== null" class="bi bi-check-circle-fill"></i>
+          <b-spinner v-else small class="mr-2"></b-spinner>
+          <span v-if="documentos && documentos !== null">Finalizar Revisión</span>
+          <span v-else>Esperando documentos...</span>
+        </b-button>
+        <b-button
+          variant="danger"
+          class="px-3 px-md-4 py-2 revision-action-btn"
+          @click="onRechazarPorOtroMotivo"
+        >
+          Rechazar por otro motivo
+        </b-button>
+      </div>
       <p v-if="!documentos || documentos === null" class="text-muted small mt-2">
         Los documentos se están cargando. El botón se habilitará cuando estén listos.
       </p>
@@ -537,11 +552,41 @@
             </ul>
           </div>
 
-          <!-- <p>Observaciones:  </p>
-          <b-form-textarea v-model="observaciones" required type="text" /> -->
+          <div v-if="mostrarSelectorMotivoRechazo" class="mt-3 text-start motivo-rechazo-datos">
+            <h6 class="text-danger mb-2"><b>Seleccioná el motivo de rechazo:</b></h6>
+            <div
+              v-for="(opcion, idx) in motivosRechazoDatosOpciones"
+              :key="opcion.value"
+              class="form-check mb-2"
+            >
+              <input
+                :id="'motivo-rechazo-' + idx"
+                v-model="motivoRechazoDatos"
+                class="form-check-input"
+                type="radio"
+                name="motivo-rechazo-datos"
+                :value="opcion.value"
+              >
+              <label class="form-check-label" :for="'motivo-rechazo-' + idx">
+                {{ opcion.text }}
+              </label>
+            </div>
+            <b-form-textarea
+              v-if="motivoRechazoDatos === 'Otros'"
+              v-model="motivoRechazoOtros"
+              rows="3"
+              maxlength="500"
+              placeholder="Indicá el motivo"
+              class="mt-2"
+            />
+          </div>
 
           <div class="text-center mt-3">
-            <b-button variant="danger" @click="onSendReject()" >
+            <b-button
+              variant="danger"
+              :disabled="mostrarSelectorMotivoRechazo && !motivoRechazoValido"
+              @click="onSendReject()"
+            >
                 Confirmar Rechazo
             </b-button>
           </div>
@@ -797,7 +842,7 @@
       </template>
       <div class="confirmation-popup-body text-center">
         <h3 class="text-secondary text-center mb-4"><b>Volver a En Revisión</b></h3>
-        <p style="color:black"> ¿Estás seguro/a de que deseas volver el trámite a “En revisión”? </p>
+        <p style="color: var(--color-dark)"> ¿Estás seguro/a de que deseas volver el trámite a “En revisión”? </p>
         <small>Esta acción es permanente y reinicia el proceso de verificación del trámite.</small>
         <div class="text-center mt-4">
           <b-button variant="success" @click="onSendRestablecer()" >
@@ -823,6 +868,21 @@
       </div>
     </BModal>
 
+    <!-- Modal para archivos HEIC -->
+    <BModal v-model="showHeicModal" header-bg-variant="warning" title="Archivo no compatible" title-class="text-light" no-footer centered>
+      <div class="text-center">
+        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+        <h5 class="my-3">Este archivo no pudo ser abierto desde el navegador</h5>
+        <p class="mb-4">El formato HEIC no es compatible con tu navegador.<br/> Podés descargar el archivo para visualizarlo en tu dispositivo.</p>
+        <b-button @click="downloadHeicFile" variant="success" class="mr-2 btn-download-heic">
+          <i class="bi bi-download"></i> Descargar
+        </b-button>
+        <b-button @click="showHeicModal = false" variant="secondary">
+          Cerrar
+        </b-button>
+      </div>
+    </BModal>
+
     <!--Modal revisión incompleta-->
     <BModal v-model="showRevisionIncompleta" no-footer :header-bg-variant="'warning'" centered>
       <template #header>
@@ -832,8 +892,8 @@
       </template>
       <div class="confirmation-popup-body text-center">
         <h3 class="text-warning text-center mb-4"><b>Revisión Incompleta</b></h3>
-        <p style="color:black">No has revisado todo el trámite.</p>
-        <p style="color:black">Por favor, completa la revisión de todos los elementos antes de finalizar.</p>
+        <p style="color: var(--color-dark)">No has revisado todo el trámite.</p>
+        <p style="color: var(--color-dark)">Por favor, completa la revisión de todos los elementos antes de finalizar.</p>
         <small>Debes revisar los datos del solicitante, datos del inmueble y todos los documentos presentados.</small>
         <div class="text-center mt-4">
           <b-button variant="warning" @click="showRevisionIncompleta = false">
@@ -852,8 +912,8 @@
       </template>
       <div class="confirmation-popup-body text-center">
         <h3 class="text-danger text-center mb-4"><b>Rechazo Automático</b></h3>
-        <p class="font-weight-bold" style="color:black; font-size: 1.1rem;">Se detectó al menos un documento o dato incorrecto.</p>
-        <p style="color:black">El trámite será rechazado automáticamente al finalizar la revisión.</p>
+        <p class="font-weight-bold" style="color: var(--color-dark); font-size: 1.1rem;">Se detectó al menos un documento o dato incorrecto.</p>
+        <p style="color: var(--color-dark)">El trámite será rechazado automáticamente al finalizar la revisión.</p>
         <small>Revisá todos los elementos marcados como incorrectos<br/> antes de continuar.</small>
         <div class="text-center mt-4">
           <b-button variant="danger" @click="showRechazoAutomatico = false">
@@ -878,6 +938,8 @@ definePageMeta({
 import { loadJSZip } from '~/utils/loadJszip';
 import { loadXlsx } from '~/utils/loadXlsx';
 import { saveAsFile } from '~/utils/saveAsFile';
+import DocumentoService from '@/service/documento.js';
+import { useApi } from '~/composables/useApi';
 
 export default {
   data() {
@@ -913,6 +975,9 @@ export default {
       nroExpediente2: null,
       alcance: null,
       showDocumentoModal: false,
+      showHeicModal: false,
+      currentDocumento: null,
+      currentNombreDocumento: null,
       DocumentoModalTitle: "",
       showRevisionIncompleta: false,
       showRechazoAutomatico: false,
@@ -923,9 +988,33 @@ export default {
       revisionDocumentos: {},
       rechazoAutomaticoMostrado: false,
       elementosIncorrectos: [],
+      motivoRechazoDatos: null,
+      motivoRechazoOtros: '',
+      rechazoPorOtroMotivo: false,
+      motivosRechazoDatosOpciones: [
+        { text: 'No es zona comercial', value: 'No es zona comercial' },
+        { text: 'Legajo activo', value: 'Legajo activo' },
+        { text: 'El comercio está clausurado', value: 'El comercio está clausurado' },
+        { text: 'Otros', value: 'Otros' },
+      ],
     }
   },
   computed: {
+    motivoRechazoDatosTexto() {
+      if (this.motivoRechazoDatos === 'Otros') {
+        return (this.motivoRechazoOtros || '').trim()
+      }
+      return this.motivoRechazoDatos || ''
+    },
+    motivoRechazoValido() {
+      if (!this.motivoRechazoDatos) return false
+      if (this.motivoRechazoDatos === 'Otros') return !!(this.motivoRechazoOtros || '').trim()
+      return true
+    },
+    mostrarSelectorMotivoRechazo() {
+      if (this.rechazoPorOtroMotivo) return true
+      return this.revisionSolicitante === 'incorrecto' || this.revisionInmueble === 'incorrecto'
+    },
     mostrarIconoAdvertencia() {
       if(this.habilitacion){
         const fechaCreacion = this.habilitacion.createdAt;
@@ -983,6 +1072,17 @@ export default {
     await this.loadSolicitud()
   },
   methods: {
+    textoExpediente(value) {
+      const texto = String(value ?? '').trim()
+      if (!texto || /null/i.test(texto)) return '—'
+      return texto
+    },
+    nroExpedienteArmado() {
+      if (this.nroExpediente1 == null || this.nroExpediente1 === '' || this.nroExpediente2 == null || this.nroExpediente2 === '') {
+        return ''
+      }
+      return `4124-${this.nroExpediente1}/${this.nroExpediente2}`
+    },
     async loadSolicitud() {
       const habilitacionId = this.$route.params.id
       await useHabilitacionesStore().getSingle({
@@ -1138,19 +1238,18 @@ export default {
       this.showSolicitarDoc = false
     },
     async onSendFinalizar(){
-      var nroExpediente = ''
       var alcance = ''
       if(this.baja){
         alcance = this.alcance
       }
-      nroExpediente = "4124-" + this.nroExpediente1 + "/" + this.nroExpediente2
+      const nroExpediente = this.nroExpedienteArmado()
       const observaciones = this.habilitacion.observaciones || ""
       const habilitacion = {
         status: 'Finalizada',
-        nroExpediente: nroExpediente,
         alcance: alcance,
         observaciones: observaciones + " - " + "Se finaliza el trámite el día " + new Date().toLocaleDateString('es-AR')
       }
+      if (nroExpediente) habilitacion.nroExpediente = nroExpediente
       await this.updateHabilitacion(habilitacion, {
         templateKey: 'comercio.tramite_finalizado',
         context: {
@@ -1214,14 +1313,14 @@ export default {
     },
     async onSendAprobarBaja(){
       const observaciones = this.habilitacion.observaciones || " "
-      const nroExpediente = "4124 - " + this.nroExpediente1 + "/" + this.nroExpediente2
+      const nroExpediente = this.nroExpedienteArmado()
       const alcance = this.alcance
       const habilitacion = {
         status: 'Esperando pago',
-        nroExpediente: nroExpediente,
         alcance: alcance,
         observaciones: observaciones + " - " + "Se aprueba la solicitud el " + new Date().toLocaleDateString('es-AR') + " " + new Date().toLocaleTimeString() + ". Esperando pago."
       }
+      if (nroExpediente) habilitacion.nroExpediente = nroExpediente
       await this.updateHabilitacion(habilitacion, {
         templateKey: 'comercio.baja_aprobada',
         context: {
@@ -1240,14 +1339,14 @@ export default {
     },
     async onSendFinalizarRenovacion(){
       const observaciones = this.habilitacion.observaciones || " "
-      const nroExpediente = "4124 - " + this.nroExpediente1 + "/" + this.nroExpediente2
+      const nroExpediente = this.nroExpedienteArmado()
       const alcance = this.alcance
       const habilitacion = {
         status: 'Finalizada',
-        nroExpediente: nroExpediente,
         alcance: alcance,
         observaciones: observaciones + " - " + "Se finaliza la solicitud el " + new Date().toLocaleDateString('es-AR') + " " + new Date().toLocaleTimeString()
       }
+      if (nroExpediente) habilitacion.nroExpediente = nroExpediente
       const tipoTramite = this.reempadronamiento ? 'Reempadronamiento' : 'Renovación'
       await this.updateHabilitacion(habilitacion, {
         templateKey: 'comercio.renovacion_finalizada',
@@ -1270,38 +1369,69 @@ export default {
       this.showPrevApprove = false
       // this.showApprove = true
     },
+    onRechazarPorOtroMotivo(){
+      this.abrirRechazo(true)
+    },
     onRechazarSolicitud(){
+      this.abrirRechazo(false)
+    },
+    abrirRechazo(porOtroMotivo){
+      this.rechazoPorOtroMotivo = !!porOtroMotivo
+      this.actualizarElementosIncorrectos()
+      this.motivoRechazoDatos = null
+      this.motivoRechazoOtros = ''
       this.showRejectPopup = true
     },
     async onSendReject(){
-      const observaciones = this.habilitacion.observaciones || " "
+      if (this.mostrarSelectorMotivoRechazo && !this.motivoRechazoValido) {
+        this.showToast('Seleccioná un motivo de rechazo para continuar.', { variant: 'warning' })
+        return
+      }
 
-      // Construir la lista de elementos incorrectos para las observaciones
+      const observaciones = this.habilitacion.observaciones || " "
+      const motivoTexto = this.motivoRechazoDatosTexto
+
       let elementosIncorrectosTexto = ''
       if (this.elementosIncorrectos && this.elementosIncorrectos.length > 0) {
         elementosIncorrectosTexto = `Elementos incorrectos: ${this.elementosIncorrectos.join(', ')}`
       }
 
+      const motivoObs = motivoTexto ? ` Motivo: ${motivoTexto}.` : ''
+
       const habilitacion = {
-        observaciones: observaciones + " - " + "Solicitud rechazada el " + new Date().toLocaleDateString() + ". " + elementosIncorrectosTexto,
+        observaciones: observaciones + " - " + "Solicitud rechazada el " + new Date().toLocaleDateString() + ". " + elementosIncorrectosTexto + motivoObs,
         status: 'Rechazada'
       }
       const elementosIncorrectosBullets = (this.elementosIncorrectos && this.elementosIncorrectos.length > 0)
         ? this.elementosIncorrectos.map(elemento => `• ${elemento}`).join('\n')
         : ''
+      // La plantilla del correo solo tiene la variable {{elementosIncorrectos}}:
+      // el motivo de rechazo elegido viaja en ese mismo bloque para que llegue al contribuyente.
+      const detalleRechazo = [
+        elementosIncorrectosBullets,
+        motivoTexto ? `Motivo de rechazo: ${motivoTexto}` : '',
+      ].filter(Boolean).join('\n\n')
       await this.updateHabilitacion(habilitacion, {
         templateKey: 'comercio.solicitud_rechazada',
         context: {
           nroTramite: this.habilitacion.nroTramite,
           tipoSolicitud: this.habilitacion.tipoSolicitud,
           rubro: this.habilitacion.rubro,
-          elementosIncorrectos: elementosIncorrectosBullets,
+          elementosIncorrectos: detalleRechazo,
+          motivo: motivoTexto || '',
         },
       })
-      this.registrarActividad('Rechazar Solicitud', 'Rechazado por: ' + observaciones, this.habilitacion.nroTramite)
+      this.registrarActividad(
+        'Rechazar Solicitud',
+        'Rechazado' + (motivoTexto ? ` - Motivo: ${motivoTexto}` : '') + (elementosIncorrectosTexto ? ` - ${elementosIncorrectosTexto}` : ''),
+        this.habilitacion.nroTramite
+      )
 
       this.wait(300)
       this.observaciones = ''
+      this.motivoRechazoDatos = null
+      this.motivoRechazoOtros = ''
+      this.rechazoPorOtroMotivo = false
       this.showRejectPopup = false
     },
     async onDescargarHabilitacion() {
@@ -1323,7 +1453,7 @@ export default {
         const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
         zip.file('datos_habilitacion.xlsx', excelBuffer);
 
-        // Función para decodificar base64 y crear un buffer
+        // Función para decodificar base64 y crear un buffer (fallback legacy)
         const crearBufferDesdeBase64 = (base64Data) => {
           const decodedData = atob(base64Data);
           const arrayBuffer = new ArrayBuffer(decodedData.length);
@@ -1355,27 +1485,45 @@ export default {
           }
         };
 
-        // Añadir documentos al zip, reemplazando caracteres especiales y añadiendo extensión
-        Object.entries(documentos).forEach(([key, doc], index) => {
-          let { data, filename, contentType } = doc;
-
-          if (data) {
-            // Reemplazar caracteres que puedan causar problemas en nombres de archivo
-            filename = filename.replace(/[\/\\?%*:|"<>]/g, '_');
-
-            // Obtener la extensión del archivo
-            const extension = obtenerExtension(contentType);
-            const nombreConExtension = `${filename}${extension}`;
-
-            console.log(`Añadiendo documento ${index + 1}: ${nombreConExtension}`);
-
-            // Decodificar el contenido de Base64 a ArrayBuffer y añadirlo al zip
-            const buffer = crearBufferDesdeBase64(data);
-            zip.file(nombreConExtension, buffer, { binary: true });
-          } else {
-            console.warn(`El documento ${filename} no tiene contenido.`);
+        // Añadir documentos al zip (URL firmada / proxy; fallback base64 legacy)
+        const entries = Object.entries(documentos);
+        for (let index = 0; index < entries.length; index++) {
+          const [nombreDocumento, doc] = entries[index];
+          if (!doc || doc.error) {
+            console.warn(`Documento ${nombreDocumento} no disponible:`, doc?.error);
+            continue;
           }
-        });
+
+          let { data, filename, contentType, url } = doc;
+          filename = (filename || nombreDocumento).replace(/[\/\\?%*:|"<>]/g, '_');
+          const extension = obtenerExtension(contentType);
+          const nombreConExtension = filename.includes('.')
+            ? filename
+            : `${filename}${extension}`;
+
+          let buffer = null;
+          if (url || !data) {
+            try {
+              buffer = await DocumentoService.downloadFileBuffer(useApi(), {
+                id,
+                nombreDocumento,
+                url,
+              });
+            } catch (e) {
+              console.warn(`No se pudo bajar ${nombreDocumento} por URL/proxy:`, e);
+            }
+          }
+          if (!buffer && data) {
+            buffer = crearBufferDesdeBase64(data);
+          }
+          if (!buffer) {
+            console.warn(`El documento ${nombreConExtension} no tiene contenido.`);
+            continue;
+          }
+
+          console.log(`Añadiendo documento ${index + 1}: ${nombreConExtension}`);
+          zip.file(nombreConExtension, buffer, { binary: true });
+        }
 
         const nroTramite = this.habilitacion.nroTramite; // Cambiamos a nroTramite
 
@@ -1431,8 +1579,57 @@ export default {
         }
       });
     },*/
+    isHeic(documento) {
+      const type = (documento?.contentType || '').toLowerCase();
+      const name = (documento?.filename || '').toLowerCase();
+      return type === 'image/heic' || type === 'image/heif' || name.endsWith('.heic') || name.endsWith('.heif');
+    },
+    async downloadHeicFile() {
+      const documento = this.currentDocumento;
+      if (!documento) return;
+      try {
+        let blob;
+        if (documento.url || !documento.data) {
+          const buffer = await DocumentoService.downloadFileBuffer(useApi(), {
+            id: this.habilitacion.id,
+            nombreDocumento: this.currentNombreDocumento,
+            url: documento.url,
+          });
+          blob = new Blob([buffer], { type: documento.contentType || 'image/heic' });
+        } else {
+          const decodedData = atob(documento.data);
+          const arrayBuffer = new Uint8Array(decodedData.length);
+          for (let i = 0; i < decodedData.length; i++) {
+            arrayBuffer[i] = decodedData.charCodeAt(i);
+          }
+          blob = new Blob([arrayBuffer], { type: documento.contentType || 'image/heic' });
+        }
+        await saveAsFile(blob, documento.filename || `${this.currentNombreDocumento || 'archivo'}.heic`);
+        this.showHeicModal = false;
+      } catch (error) {
+        console.error('Error al descargar el archivo HEIC:', error);
+        this.showToast('Error al descargar el archivo', { variant: 'danger', title: 'Error' });
+      }
+    },
     openDocumento(documento, nombreDocumento) {
-  const decodedData = atob(documento.data); // Decodificar la data de Base64
+  if (this.isHeic(documento)) {
+    this.currentDocumento = documento;
+    this.currentNombreDocumento = nombreDocumento;
+    this.showHeicModal = true;
+    return;
+  }
+  // Preferir URL firmada S3 (sin base64 en el store / dyno)
+  if (documento && documento.url) {
+    window.open(documento.url, '_blank');
+    return;
+  }
+
+  if (!documento || !documento.data) {
+    console.log('Documento sin url ni data');
+    return;
+  }
+
+  const decodedData = atob(documento.data); // Decodificar la data de Base64 (legacy)
 
   const arrayBuffer = new ArrayBuffer(decodedData.length);
   const arrayBufferView = new Uint8Array(arrayBuffer);
@@ -1647,12 +1844,12 @@ export default {
   left: 50%;
   transform: translateX(-50%);
   background-color: #fff;
-  color: #212529;
+  color: var(--gray-bs-900);
   padding: 0.5rem 0.65rem;
   width: min(450px, 85vw);
   border-radius: 5px;
   z-index: 20;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px var(--shadow-hover);
   font-size: 0.9rem;
   font-weight: 400;
   line-height: 1.35;
@@ -1662,10 +1859,6 @@ export default {
 .iconoAdvertencia:hover .textoHover,
 .iconoAdvertencia:focus-within .textoHover {
   display: block;
-}
-
-.text-loading{
-  color: #0eb7b2ab;
 }
 
 /* body {
@@ -1692,19 +1885,52 @@ export default {
   margin-right: 0.5rem;
 }
 
-.form-check-input:checked {
-  background-color: #28a745;
-  border-color: #28a745;
-}
-
-.form-check-input[value="incorrecto"]:checked {
-  background-color: #dc3545;
-  border-color: #dc3545;
+.docs-revision-todos {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
 }
 
 .form-check-label {
   font-size: 0.9rem;
   font-weight: 500;
+}
+
+.motivo-rechazo-datos {
+  max-width: 100%;
+}
+
+.motivo-rechazo-datos .form-check-label {
+  font-weight: 400;
+}
+
+.revision-actions-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.revision-action-btn {
+  width: 100%;
+}
+
+@media (min-width: 576px) {
+  .revision-actions-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: none;
+    align-items: center;
+  }
+
+  .revision-action-btn {
+    width: auto;
+  }
 }
 
 /* Estilos para los iconos de revisión */
@@ -1713,16 +1939,16 @@ export default {
 }
 
 .form-check-label .bi-x-circle-fill {
-  color: #dc3545;
+  color: #e53749;
 }
 
 /* Estilos para la sección de expediente y alcance */
 .expediente-form-container {
-  background-color: #f8f9fa;
+  background-color: var(--gray-bs-100);
   border-radius: 8px;
   padding: 1.5rem;
   margin: 1rem 0;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--gray-bs-200);
 }
 
 .form-group {
@@ -1733,7 +1959,7 @@ export default {
   display: flex;
   align-items: center;
   font-weight: 600;
-  color: #495057;
+  color: var(--gray-bs-700);
   margin-bottom: 0.5rem;
   font-size: 0.95rem;
 }
@@ -1747,7 +1973,7 @@ export default {
 
 .expediente-prefix {
   font-weight: 600;
-  color: #495057;
+  color: var(--gray-bs-700);
   font-size: 0.9rem;
   white-space: nowrap;
 }
@@ -1760,7 +1986,7 @@ export default {
 
 .expediente-separator {
   font-weight: 600;
-  color: #6c757d;
+  color: var(--gray-bs-600);
   font-size: 1rem;
   margin: 0 0.5rem;
 }

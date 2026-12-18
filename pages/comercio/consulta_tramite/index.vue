@@ -21,6 +21,7 @@
           <b-form>
             <b-form-input :disabled="enterKeyPressed" @keydown.enter="consultar" v-model="nroTramiteIngresado" type="number" size="lg" class="col-md-6 col-sm-10 mt-4 mx-auto" placeholder="Número de trámite" no-wheel></b-form-input>
           </b-form>
+          <RecaptchaField ref="captchaConsulta" container-id="captcha-consulta-tramite" class="captcha-consulta" />
           <div class="btn-container col-sm-10">
             <b-button class="btn-cancel" @click="onResetParams" :disabled="isConsulting">Cancelar</b-button>
             <b-button variant="success" @click="consultar" :disabled="isConsulting">
@@ -252,7 +253,7 @@
         </template>
         <div class="centeredContainer modal-success">
           <p class="modal-subtitle">Tu trámite ha sido finalizado.</p>
-          <p> Tu solicitud ha sido aprobada con el expediente nro. <b>{{ nroExpediente }}.</b></p>
+          <p v-if="nroExpedienteVisible"> Tu solicitud ha sido aprobada con el expediente nro. <b>{{ nroExpedienteVisible }}.</b></p>
         </div>
         <template #footer>
           <div class="" style="margin: auto">
@@ -311,10 +312,10 @@ export default {
     },
     async consultar() {
       if (this.isConsulting) return; // Prevenir múltiples clics
-      
+
       this.enterKeyPressed = true
       this.isConsulting = true
-      
+
       if (!this.nroTramiteIngresado) {
         this.showPopupNoEntry = true
         this.isConsulting = false
@@ -322,7 +323,14 @@ export default {
         this.enterKeyPressed = false
         return
       }
-      
+
+      if (!this.$refs.captchaConsulta?.validate()) {
+        this.isConsulting = false
+        await this.wait(500)
+        this.enterKeyPressed = false
+        return
+      }
+
       try{
         const nroTramite = this.nroTramiteIngresado
 
@@ -398,6 +406,7 @@ export default {
         });
       }finally{
         this.isConsulting = false
+        this.$refs.captchaConsulta?.reset()
         await this.wait(500)
         this.enterKeyPressed = false
       }
@@ -410,6 +419,11 @@ export default {
     },
   },
   computed: {
+    nroExpedienteVisible() {
+      const texto = String(this.nroExpediente ?? '').trim()
+      if (!texto || /null/i.test(texto)) return ''
+      return texto
+    },
     formattedDate() {
       if (this.date) {
         const day = this.date.getDate();
@@ -498,11 +512,11 @@ export default {
   }
 
   .modal-warning .modal-subtitle{
-    color: #ddbc04 !important;
+    color: #daa511 !important;
   }
 
   .modal-primary .modal-subtitle{
-    color: #1d96fe !important;
+    color: #2196f3 !important;
   }
 
   .modal-error .centeredContainer{
@@ -510,7 +524,7 @@ export default {
   }
 
   .modal-error p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     font-size: 1.1rem;
     padding: 0 1rem;
@@ -522,7 +536,7 @@ export default {
   }
 
   .modal-primary p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     font-size: 1.1rem;
     padding: 0 1rem;
@@ -534,7 +548,7 @@ export default {
   }
 
   .modal-success p{
-    color: black;
+    color: var(--color-dark);
     font-weight: 500;
     font-size: 1.1rem;
     padding: 0 1.5rem;
@@ -554,14 +568,20 @@ export default {
     margin: 2rem auto !important;
     padding: 2rem 4rem;
     border-radius: 1rem;
-    box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -webkit-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
-    -moz-box-shadow: 0px 2px 5px 0px rgba(0,0,0,0.75);
+    box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -webkit-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+    -moz-box-shadow: 0px 2px 5px 0px var(--shadow-card);
+  }
+  .section-card .captcha-consulta {
+    margin-top: 1.5rem;
   }
   .section-card .btn-container{
     width: fit-content;
     margin: auto;
-    margin-top: 2rem;
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
   }
   .section-card .btn{
     padding: 0.5rem 3rem;
@@ -669,6 +689,19 @@ export default {
     .mx-auto {
       max-width: 100%;
       box-sizing: border-box;
+    }
+    .section-card .captcha-consulta {
+      width: 100%;
+    }
+    .section-card .btn-container {
+      flex-direction: column;
+      width: 100%;
+      align-items: stretch;
+      gap: 0.65rem;
+    }
+    .section-card .btn {
+      width: 100% !important;
+      max-width: none;
     }
   }
 </style>

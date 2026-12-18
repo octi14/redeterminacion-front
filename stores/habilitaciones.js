@@ -44,6 +44,18 @@ export const useHabilitacionesStore = defineStore('habilitaciones', {
       return await HabilitacionService.create(useApi(), { habilitacion, notificacion })
     },
 
+    async presignDocumentos({ files, nroSolicitud }) {
+      return await HabilitacionService.presignDocumentos(useApi(), { files, nroSolicitud })
+    },
+
+    async logError(payload) {
+      return await HabilitacionService.logError(useApi(), payload)
+    },
+
+    async uploadDocumentoProxy(payload) {
+      return await HabilitacionService.uploadDocumentoProxy(useApi(), payload)
+    },
+
     async update({ id, habilitacion, notificacion }) {
       try {
         const updated = await HabilitacionService.update(useApi(), id, { habilitacion, notificacion })

@@ -68,7 +68,8 @@ Crear o usar estos usuarios de prueba:
 | Abierto anual | Abierto anual jefe | Ver, gestionar y exportar registros | Abierto anual | No exporta |
 | Maestro comercial | Maestro comercial | Ver y subir maestro | Habilitaciones | Acceso/API en `403` |
 | Modernizacion | Modernizacion | Ver/gestionar multimedia/tutoriales/notas | Pagos dobles | Acceso/API en `403` |
-| Boletas admin | Admin o permiso `boletas.manage` | Subir, analizar, publicar, habilitar/deshabilitar cargas | Hacienda sin `boletas.manage` | Menu oculto y API `/tasas/importaciones/*` en `403` |
+| Boletas admin | Admin o permiso `boletas.manage` | Subir, analizar, publicar y programar cargas | Hacienda sin `boletas.manage` no accede |
+| Boletas admin (completo) | Admin o permiso `boletas.admin` (incluye `boletas.manage`) | Además: habilitar/deshabilitar períodos y cargas, cambiar configuración, descargar archivo original | Con solo `boletas.manage` esas acciones no se muestran y el backend responde 403 |
 
 ## Pruebas funcionales por tipo de permiso
 
@@ -100,7 +101,7 @@ Aplicar a: `habilitaciones.export`, `pagosDobles.export`, `abiertoAnual.export`,
 ### `manage`
 
 1. Con permiso `users.manage`, administrar usuarios/roles.
-2. Con permiso `boletas.manage`, administrar importaciones de boletas.
+2. Con permiso `boletas.manage`, administrar importaciones de boletas; con `boletas.admin`, además períodos, configuración y archivo original.
 3. Con permiso `compras.vehiculos.manage`, administrar vehiculos.
 4. Con permiso `cementerio.admin`, administrar funerarias y asociar usuarios.
 5. Con usuarios sin esos permisos, confirmar menu oculto y API `403`.

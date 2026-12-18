@@ -59,7 +59,7 @@
             {{ importing ? 'Importando...' : 'Subir e importar archivo' }}
           </button>
 
-          <div class="storage-option">
+          <div v-if="puedeAdministrarCompleto" class="storage-option">
             <b-form-checkbox
               v-model="pagoTasaUrbanaPublico"
               switch
@@ -218,7 +218,8 @@
                       type="button"
                       class="version-state"
                       :class="periodVersionStateClass(version)"
-                      :disabled="togglingVersionKey === versionToggleKey(version)"
+                      :disabled="!puedeAdministrarCompleto || togglingVersionKey === versionToggleKey(version)"
+                      :title="puedeAdministrarCompleto ? null : 'Habilitar o deshabilitar períodos requiere el permiso de administración de boletas'"
                       @click="pedirTogglePeriodo(version)"
                     >
                       <b-spinner v-if="togglingVersionKey === versionToggleKey(version)" small></b-spinner>
@@ -352,7 +353,7 @@
                   <i class="bi bi-broadcast"></i>
                 </button>
                 <button
-                  v-if="data.item.originalAvailable"
+                  v-if="puedeAdministrarCompleto && data.item.originalAvailable"
                   class="btn btn-outline-success btn-sm"
                   title="Descargar archivo original"
                   :disabled="originalDownloadingId === data.item.id"
@@ -603,6 +604,10 @@ export default {
   computed: {
     puedeAdministrar() {
       return this.$can('boletas.manage')
+    },
+    // Configuración, habilitar/deshabilitar períodos y archivo original: boletas.admin.
+    puedeAdministrarCompleto() {
+      return this.$can('boletas.admin')
     },
     periodYears() {
       const grouped = {}

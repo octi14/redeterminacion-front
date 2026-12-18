@@ -703,7 +703,7 @@ export default {
     puedeAdministrar() {
       return this.puedeAdministrarAutomotor || this.puedeAdministrarUrbana
     },
-    // El backend exige boletas.manage para toda la administración de boletas (automotor y urbana).
+    // boletas.manage: importar, analizar y publicar (automotor y urbana).
     puedeAdministrarAutomotor() {
       return this.$can('boletas.manage')
     },
@@ -716,8 +716,10 @@ export default {
         return this.puedeAdministrarAutomotor
       })
     },
+    // boletas.admin: además deshabilitar cargas y períodos, cambiar la configuración y
+    // descargar el archivo original.
     puedeGestionarBoletasCompleto() {
-      return this.$can('boletas.manage')
+      return this.$can('boletas.admin')
     },
     analysisIssues() {
       if (!this.analysisResult) return []

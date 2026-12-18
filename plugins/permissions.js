@@ -8,6 +8,12 @@ const LEGACY_ROLE_PERMISSIONS = {
   ],
 }
 
+// Permisos que incluyen a otros. Mantener igual que IMPLIED_PERMISSIONS del backend
+// (Redeterminacion/config/permissions.js).
+const IMPLIED_PERMISSIONS = {
+  'boletas.admin': ['boletas.manage'],
+}
+
 function unique(values) {
   return Array.from(new Set(values.filter(Boolean)))
 }
@@ -15,9 +21,13 @@ function unique(values) {
 export default defineNuxtPlugin(() => {
   const permissionsForCurrentUser = () => {
     const user = useUserStore()
-    return unique([
+    const permissions = unique([
       ...(user.permissions || []),
       ...(LEGACY_ROLE_PERMISSIONS[user.admin] || []),
+    ])
+    return unique([
+      ...permissions,
+      ...permissions.flatMap((permission) => IMPLIED_PERMISSIONS[permission] || []),
     ])
   }
 

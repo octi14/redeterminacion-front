@@ -63,27 +63,12 @@ export default {
           size: this.size,
         })
       }
-      const listo = () => typeof grecaptcha !== 'undefined' && typeof grecaptcha.ready === 'function'
-      if (listo()) {
-        grecaptcha.ready(mount)
-        return
-      }
-      // El script de Google carga async: si todavía no llegó cuando se monta el
-      // componente (carga directa de la página), se espera en vez de quedar sin captcha.
-      let intentos = 0
-      this.esperaScript = setInterval(() => {
-        intentos += 1
-        if (listo()) {
-          this.detenerEspera()
-          grecaptcha.ready(mount)
-        } else if (intentos >= 150) {
-          this.detenerEspera()
-        }
-      }, 200)
+      this.detenerEspera()
+      this.cancelarEspera = cuandoRecaptchaListo(mount)
     },
     detenerEspera() {
-      if (this.esperaScript) clearInterval(this.esperaScript)
-      this.esperaScript = null
+      if (this.cancelarEspera) this.cancelarEspera()
+      this.cancelarEspera = null
     },
     validate() {
       const ok = typeof grecaptcha !== 'undefined'

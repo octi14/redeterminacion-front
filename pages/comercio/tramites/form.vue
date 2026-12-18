@@ -1522,8 +1522,9 @@
     mounted() {
       //ORDENAR listaRubros antes de mostrarla.
       this.listaRubros.sort((a, b) => a.nombre.localeCompare(b.nombre));
-      //CAMBIAR EL SITEKEY POR UNO DE VERDAD
-      grecaptcha.ready(() => {
+      // Se espera al script de reCAPTCHA: si todavía no cargó, llamar a grecaptcha rompe la página.
+      this.cancelarEsperaCaptcha = cuandoRecaptchaListo(() => {
+      if (!document.getElementById('captchaContainer')) return
       grecaptcha.render('captchaContainer', {
         sitekey: this.recaptchaSiteKey,
         callback: (token) => {
@@ -1538,6 +1539,9 @@
         },
         });
       });
+    },
+    beforeUnmount() {
+      if (this.cancelarEsperaCaptcha) this.cancelarEsperaCaptcha()
     },
     watch: {
       'solicitante.dni'(v) { this.limpiarCampo(this.solicitante, 'dni', v) },

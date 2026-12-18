@@ -196,9 +196,9 @@
                 </b-form-group>
                 <b-form-group label="Plantilla">
                   <b-form-select
-                    :value="selectedTemplateKey"
+                    :model-value="selectedTemplateKey"
                     :options="templateSelectOptions"
-                    @change="selectTemplate"
+                    @update:model-value="selectTemplate"
                   />
                 </b-form-group>
               </div>
@@ -246,6 +246,10 @@
                     {{ variable }}
                   </button>
                 </div>
+                <small class="text-muted d-block mb-3">
+                  Un bloque entre <code v-text="'{{#variable}}'"></code> y <code v-text="'{{/variable}}'"></code>
+                  solo se incluye en el correo si esa variable tiene contenido.
+                </small>
 
                 <div class="general-config__test-mail">
                   <b-form-group label="Destinatario de prueba" class="mb-0">
@@ -676,9 +680,15 @@ export default {
       return samples[variable] || `Ejemplo ${variable}`
     },
     renderTemplateText(text, context) {
-      return String(text || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_match, variable) => {
-        return context[variable] || ''
-      })
+      // Misma regla que el backend (emailTemplate.service): un bloque entre {{#variable}} y
+      // {{/variable}} solo se incluye si la variable tiene contenido.
+      return String(text || '')
+        .replace(/\{\{#\s*([\w.]+)\s*\}\}([\s\S]*?)\{\{\/\s*\1\s*\}\}/g, (_match, variable, block) => {
+          return String(context[variable] || '').trim() ? block : ''
+        })
+        .replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_match, variable) => {
+          return context[variable] || ''
+        })
     },
     async sendTestMail() {
       if (!this.canSendTestMail) return

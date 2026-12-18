@@ -1405,20 +1405,15 @@ export default {
       const elementosIncorrectosBullets = (this.elementosIncorrectos && this.elementosIncorrectos.length > 0)
         ? this.elementosIncorrectos.map(elemento => `• ${elemento}`).join('\n')
         : ''
-      // La plantilla del correo solo tiene la variable {{elementosIncorrectos}}:
-      // el motivo de rechazo elegido viaja en ese mismo bloque para que llegue al contribuyente.
-      const detalleRechazo = [
-        elementosIncorrectosBullets,
-        motivoTexto ? `Motivo de rechazo: ${motivoTexto}` : '',
-      ].filter(Boolean).join('\n\n')
+      // La plantilla incluye el motivo y la lista de elementos incorrectos solo si vienen con contenido.
       await this.updateHabilitacion(habilitacion, {
         templateKey: 'comercio.solicitud_rechazada',
         context: {
           nroTramite: this.habilitacion.nroTramite,
           tipoSolicitud: this.habilitacion.tipoSolicitud,
           rubro: this.habilitacion.rubro,
-          elementosIncorrectos: detalleRechazo,
           motivo: motivoTexto || '',
+          elementosIncorrectos: elementosIncorrectosBullets,
         },
       })
       this.registrarActividad(

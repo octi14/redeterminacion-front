@@ -26,6 +26,11 @@ export const useTurnosStore = defineStore('turnos', {
       this.setAll(found)
     },
 
+    async getOcupados() {
+      const found = await TurnoService.getOcupados(useApi())
+      this.setAll(found)
+    },
+
     async getSingle({ nroTramite }) {
       this.setSingle(null)
       const found = await TurnoService.getSingle(useApi(), { nroTramite })

@@ -23,6 +23,14 @@ export default {
     })
     return turnosResponse.data.map(formatTurno)
   },
+  // Público: solo día y horario de los turnos tomados (para el formulario de reserva).
+  getOcupados: async (axios) => {
+    const response = await axios.$get('/turnos/ocupados')
+    return response.data.map((turno) => ({
+      dia: new Date(turno.dia).toLocaleDateString('es-AR'),
+      horario: turno.horario,
+    }))
+  },
   // search: async (
   //   axios,
   //   { categoria }

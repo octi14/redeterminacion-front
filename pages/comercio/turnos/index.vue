@@ -478,17 +478,7 @@ export default {
           },
         })
 
-        const habilitacionId = useHabilitacionesStore().single.id;
-        const observaciones = useHabilitacionesStore().single.observaciones;
-        const habilitacion = {
-          status: 'Esperando inspección',
-          observaciones: observaciones + " - " + "Turno solicitado el día " + new Date().toLocaleDateString('es-AR') +
-            " - " + "Se debe inspeccionar el comercio el día " + new Date(this.date).toLocaleDateString('es-AR') + " a las " + this.time
-        };
-        await useHabilitacionesStore().updateLazy({
-          id: habilitacionId,
-          habilitacion,
-        });
+        // El backend pasa el trámite a "Esperando inspección" al guardar el turno.
 
         await this.$nextTick()
         this.formOk = true
@@ -534,7 +524,7 @@ export default {
                   this.nroTramite = this.nroTramiteIngresado
                   this.localidad = useHabilitacionesStore().single.localidad
                   this.page += 1
-                  await useTurnosStore().getAll()
+                  await useTurnosStore().getOcupados()
                 }else{
                   if(status === "Esperando inspección" || status === "Prórroga 1" || status === "Prórroga 2" || status === "Inspeccionado"){
                     await useTurnosStore().getSingle({ nroTramite })

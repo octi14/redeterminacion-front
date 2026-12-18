@@ -1,6 +1,6 @@
 <template>
 <div class="page main-background">
-  <Banner :title="isEdit ? 'Editar fallecido' : 'Nuevo fallecido'" subtitle="Declaración jurada de cementerio" />
+  <Banner :title="isEdit ? 'Editar fallecido' : 'Nuevo fallecido'" subtitle="Declaración jurada de cementerio" tutorial="cementerio-fallecido" />
   <LoadingOverlay :show="loadingRecord" message="Cargando datos del fallecido..." />
 
   <b-alert v-if="loadError" :model-value="true" variant="danger" class="col-8" style="margin: 1rem auto">
@@ -8,7 +8,7 @@
   </b-alert>
 
   <b-form v-if="!loadingRecord" @submit.prevent="onSubmitForm" class="my-3" style="margin-left:10px;margin-right:10px">
-    <b-card no-body class="col-8 mt-1 section-card"  style="margin: 0px auto 2rem">
+    <b-card no-body class="col-8 mt-1 section-card" data-tour="fallecido-responsable" style="margin: 0px auto 2rem">
       <fieldset>
         <legend><h3>Datos del responsable del óbito</h3></legend>
       </fieldset>
@@ -132,7 +132,7 @@
       </b-row>
     </b-card>
 
-    <b-card no-body class="col-8 mt-1 section-card"  style="margin: 0px auto 2rem">
+    <b-card no-body class="col-8 mt-1 section-card" data-tour="fallecido-obito" style="margin: 0px auto 2rem">
       <fieldset>
         <legend><h3>Datos del óbito</h3></legend>
       </fieldset>
@@ -189,7 +189,7 @@
       </b-row>
     </b-card>
 
-    <b-card no-body class="col-8 mt-1 section-card"  style="margin: 0px auto 2rem">
+    <b-card no-body class="col-8 mt-1 section-card" data-tour="fallecido-sepultura" style="margin: 0px auto 2rem">
       <fieldset>
         <legend><h3>Sepultura</h3></legend>
       </fieldset>
@@ -217,7 +217,7 @@
       </b-alert>
     </b-card>
 
-    <b-card no-body class="col-8 mt-1 section-card"  style="margin: 0px auto 2rem">
+    <b-card no-body class="col-8 mt-1 section-card" data-tour="fallecido-documentacion" style="margin: 0px auto 2rem">
       <fieldset>
         <legend><h3>Documentación</h3></legend>
         <p v-if="!isEdit">Subí archivos legibles en formato imagen o PDF (máx. 15 Mb).</p>
@@ -268,7 +268,7 @@
     </b-card>
 
     <div class="centeredContainer">
-      <fieldset class="btn-container">
+      <fieldset class="btn-container" data-tour="fallecido-acciones">
         <b-button size="lg" @click="onCancel" variant="danger" class="btn-cancel" :disabled="enviando">Cancelar</b-button>
         <b-button size="lg" type="submit" variant="success" :disabled="enviando">
           <b-spinner v-if="enviando" small class="me-2" />
@@ -416,6 +416,7 @@ export default{
     }else{
       await this.verificarDatosFuneraria();
     }
+    this.$tutorial?.ofrecer('cementerio-fallecido');
   },
   methods:{
     blobToBase64(blob) {

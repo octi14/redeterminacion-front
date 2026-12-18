@@ -1289,3 +1289,75 @@ form .field-help-icon,
 .alert a:not(.btn) {
   color: inherit;
 }
+
+// ============================================
+// TUTORIALES GUIADOS (driver.js; ver plugins/tutorial.client.js)
+// El globo usa la tipografía y los colores del sitio. Los pasos apuntan a elementos con `data-tour`.
+// ============================================
+.driver-popover.tutorial-globo {
+  --driver-popover-font-family: var(--bs-body-font-family);
+  border-radius: 0.75rem;
+  max-width: min(360px, calc(100vw - 1.5rem));
+  padding: 1rem 1.1rem;
+
+  .driver-popover-title {
+    color: $color-green-primary;
+    font-size: 1.1rem;
+    padding-right: 1.75rem;
+  }
+
+  .driver-popover-description {
+    color: var(--bs-body-color);
+    font-size: 0.95rem;
+  }
+
+  .driver-popover-progress-text {
+    color: var(--bs-secondary-color);
+  }
+
+  .driver-popover-close-btn {
+    color: var(--bs-secondary-color);
+    font-size: 1.5rem;
+    height: 2.25rem;
+    width: 2.25rem;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--bs-body-color);
+    }
+  }
+
+  .driver-popover-footer-btn {
+    background-color: #fff;
+    border: 1px solid var(--bs-success);
+    border-radius: var(--bs-border-radius);
+    color: var(--bs-success);
+    font-size: 0.875rem;
+    padding: 0.3rem 0.8rem;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(var(--bs-success-rgb), 0.1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--bs-success);
+      outline-offset: 2px;
+    }
+  }
+
+  .driver-popover-next-btn {
+    background-color: var(--bs-success);
+    color: #fff;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $color-green-primary;
+    }
+  }
+}
+
+// El navbar fijo no tapa el elemento hasta el que se desplaza el tutorial.
+[data-tour] {
+  scroll-margin-top: 5rem;
+}

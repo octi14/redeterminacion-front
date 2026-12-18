@@ -1,10 +1,10 @@
 <template>
   <div class="page main-background">
-    <Banner title="Declaraciones juradas de cementerio" subtitle="Uso interno" />
+    <Banner title="Declaraciones juradas de cementerio" subtitle="Uso interno" tutorial="cementerio-solicitudes" />
 
     <b-alert v-if="loadError" :model-value="true" variant="danger" class="internal-use-toolbar internal-use-wide mt-4">{{ loadError }}</b-alert>
 
-    <div class="internal-use-toolbar internal-use-wide filtros-listado">
+    <div class="internal-use-toolbar internal-use-wide filtros-listado" data-tour="solicitudes-filtros">
       <b-row class="align-items-end mt-4">
         <b-col md="6">
           <b-form-group label-for="solicitudes-busqueda">
@@ -31,6 +31,7 @@
       stacked="md"
       head-row-variant="warning"
       class="internal-use-table internal-use-wide white mt-2 shadow-card"
+      data-tour="solicitudes-tabla"
       :items="paginados"
       :fields="camposTabla"
       :busy="loading"
@@ -147,6 +148,7 @@ export default {
   },
   async mounted() {
     await this.cargar()
+    this.$tutorial?.ofrecer('cementerio-solicitudes')
   },
   async activated() {
     await this.cargar()

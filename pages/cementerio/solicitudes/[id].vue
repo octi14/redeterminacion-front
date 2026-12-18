@@ -1,12 +1,12 @@
 <template>
   <div class="page main-background">
-    <Banner title="Revisión de declaración jurada" subtitle="Recaudaciones" />
+    <Banner title="Revisión de declaración jurada" subtitle="Recaudaciones" tutorial="cementerio-revision" />
     <LoadingOverlay :show="procesando" :message="mensajeEspera" />
     <b-container class="py-4">
       <b-alert v-if="loadError" :model-value="true" variant="danger">{{ loadError }}</b-alert>
       <LoadingState v-if="loading && !periodo" text="Cargando la declaración jurada..." variant="success" size="lg" />
       <template v-if="periodo">
-        <b-card class="shadow-card mb-4">
+        <b-card class="shadow-card mb-4" data-tour="revision-encabezado">
           <b-row align-v="center">
             <b-col>
               <h2 class="text-success">{{ funerariaNombre }}</h2>
@@ -34,7 +34,7 @@
           La funeraria reenvió la declaración. {{ corregidos === 1 ? 'Hay 1 comprobante corregido' : `Hay ${corregidos} comprobantes corregidos` }} para revisar.
         </b-alert>
 
-        <b-card class="shadow-card mb-4">
+        <b-card class="shadow-card mb-4" data-tour="revision-mensual">
           <h3 class="text-success mb-3">Comprobante mensual</h3>
           <b-row align-v="start">
             <b-col md="7">
@@ -72,7 +72,7 @@
           </b-row>
         </b-card>
 
-        <b-card class="shadow-card mb-4">
+        <b-card class="shadow-card mb-4" data-tour="revision-individuales">
           <h3 class="text-success mb-3">Pagos y exenciones individuales</h3>
           <div class="filtros-listado">
             <b-row>
@@ -135,7 +135,7 @@
           Para aprobar el período deben estar aprobados todos los comprobantes individuales y el comprobante mensual.
           Para devolverlo a la funeraria, rechazá al menos un comprobante.
         </b-alert>
-        <div class="btn-container mb-4">
+        <div class="btn-container mb-4" data-tour="revision-resolver">
           <NuxtLink to="/cementerio/solicitudes">
             <b-button variant="secondary">Volver</b-button>
           </NuxtLink>
@@ -322,6 +322,7 @@ export default {
   },
   async mounted() {
     await this.cargar()
+    this.$tutorial?.ofrecer('cementerio-revision')
   },
   async activated() {
     await this.cargar()

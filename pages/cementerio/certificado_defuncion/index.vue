@@ -1,6 +1,6 @@
 <template>
   <div class="page main-background">
-    <Banner title="Declaración jurada de fallecidos" />
+    <Banner title="Declaración jurada de fallecidos" tutorial="cementerio-declaracion" />
     <LoadingOverlay :show="enviando" :message="mensajeEspera" />
 
     <b-container class="py-4">
@@ -12,7 +12,7 @@
 
       <b-card class="shadow-card mb-4 hero-card">
         <b-row align-v="center">
-          <b-col md="8">
+          <b-col md="8" data-tour="declaracion-funeraria">
             <div class="text-muted mb-1">Funeraria</div>
             <b-form-select
               v-if="esMaster"
@@ -27,13 +27,13 @@
             </p>
           </b-col>
           <b-col md="4" class="text-md-end mt-3 mt-md-0">
-            <b-button variant="success" size="lg" class="btn-nuevo" :to="nuevoFallecidoRoute" :disabled="nuevoFallecidoDeshabilitado">
+            <b-button variant="success" size="lg" class="btn-nuevo" data-tour="declaracion-nuevo" :to="nuevoFallecidoRoute" :disabled="nuevoFallecidoDeshabilitado">
               <i class="bi bi-plus-circle me-1"></i> Nuevo fallecido
             </b-button>
           </b-col>
         </b-row>
 
-        <div v-if="funerariaDatos" class="funeraria-datos mt-3 pt-3">
+        <div v-if="funerariaDatos" class="funeraria-datos mt-3 pt-3" data-tour="declaracion-datos">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <strong class="text-success">Datos de la funeraria</strong>
             <b-button v-if="puedeEditarDatos" size="sm" variant="outline-success" @click="showFunerariaDatos = true">
@@ -56,10 +56,10 @@
         </b-alert>
       </b-card>
 
-      <AvisosCarrusel :key="funerariaSeleccionada" :avisos="avisosPeriodos" @accion="aviso => aviso.abrir()" />
+      <AvisosCarrusel :key="funerariaSeleccionada" data-tour="declaracion-avisos" :avisos="avisosPeriodos" @accion="aviso => aviso.abrir()" />
 
       <b-card v-if="periodoAbierto" class="shadow-card mb-4">
-        <b-row align-v="center" class="mb-3">
+        <b-row align-v="center" class="mb-3" data-tour="declaracion-periodo">
           <b-col>
             <h3 class="text-success mb-1">Período actual: {{ periodoLabel(periodoAbierto) }}</h3>
             <div class="text-muted">
@@ -70,7 +70,7 @@
             <b-badge variant="success" pill class="estado-badge">Abierto</b-badge>
           </b-col>
         </b-row>
-        <PeriodSummary :periodo="periodoAbierto" />
+        <PeriodSummary :periodo="periodoAbierto" data-tour="declaracion-resumen" />
         <div v-if="(periodoAbierto.fallecidos || []).length" class="filtros-listado mt-3">
           <b-row>
             <b-col md="6">
@@ -97,6 +97,7 @@
           stacked="md"
           head-row-variant="warning"
           class="table-cabecera-interna mt-2"
+          data-tour="declaracion-fallecidos"
           :items="fallecidosPaginados"
           :fields="camposFallecidos"
           empty-text="Todavía no hay fallecidos cargados en este período."
@@ -147,6 +148,7 @@
           stacked="md"
           head-row-variant="warning"
           class="table-cabecera-interna"
+          data-tour="declaracion-anteriores"
           :items="periodosPaginados"
           :fields="camposPeriodos"
           :busy="loading"
@@ -455,6 +457,7 @@ export default {
   },
   async mounted() {
     await this.cargar()
+    this.$tutorial?.ofrecer('cementerio-declaracion')
   },
   async activated() {
     await this.cargar()

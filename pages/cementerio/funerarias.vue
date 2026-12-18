@@ -1,13 +1,13 @@
 <template>
   <div class="page main-background">
-    <Banner title="Administrar funerarias" subtitle="Cementerio" />
+    <Banner title="Administrar funerarias" subtitle="Cementerio" tutorial="cementerio-funerarias" />
 
     <b-container fluid class="py-4 funerarias-admin">
       <b-alert v-if="loadError" :model-value="true" variant="danger" class="col-11 mx-auto">
         {{ loadError }}
       </b-alert>
 
-      <div class="funerarias-admin__toolbar col-11 mx-auto">
+      <div class="funerarias-admin__toolbar col-11 mx-auto" data-tour="funerarias-toolbar">
         <b-form-input
           v-model.trim="search"
           class="funerarias-admin__search"
@@ -20,7 +20,7 @@
       </div>
 
       <div class="funerarias-admin__layout col-11 mx-auto">
-        <section class="funerarias-admin__main">
+        <section class="funerarias-admin__main" data-tour="funerarias-tabla">
             <b-table
               stacked="md"
               head-row-variant="warning"
@@ -67,7 +67,7 @@
               </b-button>
             </div>
 
-            <b-form @submit.prevent="saveFuneraria">
+            <b-form data-tour="funerarias-form" @submit.prevent="saveFuneraria">
               <b-form-group label="Nombre">
                 <b-form-input v-model.trim="form.nombre" required :disabled="saving" />
               </b-form-group>
@@ -98,7 +98,7 @@
 
             <hr>
 
-            <div class="funerarias-admin__assign">
+            <div class="funerarias-admin__assign" data-tour="funerarias-asignar">
               <h6>Asociar usuario</h6>
               <p class="text-muted mb-2">
                 Seleccioná una funeraria y asignale un usuario interno.
@@ -190,6 +190,7 @@ export default {
   },
   async mounted() {
     await this.loadData()
+    this.$tutorial?.ofrecer('cementerio-funerarias')
   },
   computed: {
     camposTabla() {

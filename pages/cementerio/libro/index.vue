@@ -1,11 +1,11 @@
 <template>
   <div class="page main-background">
-    <Banner title="Libro de cementerio" subtitle="Movimientos de óbitos" />
+    <Banner title="Libro de cementerio" subtitle="Movimientos de óbitos" tutorial="cementerio-libro" />
 
     <b-container class="py-4">
       <b-alert v-if="loadError" :model-value="true" variant="danger">{{ loadError }}</b-alert>
 
-      <b-card v-if="puedeEscribir" class="shadow-card mb-4">
+      <b-card v-if="puedeEscribir" class="shadow-card mb-4" data-tour="libro-registrar">
         <div class="d-flex flex-wrap align-items-center gap-2">
           <strong class="me-2 registrar-titulo">Registrar:</strong>
           <b-button
@@ -34,7 +34,7 @@
         <template v-else>Avisá a quien administra los espacios para que los revise.</template>
       </b-alert>
 
-      <b-card class="shadow-card mb-4">
+      <b-card class="shadow-card mb-4" data-tour="libro-espacios">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h5 class="text-success mb-0">Espacios disponibles</h5>
           <b-button size="sm" variant="outline-success" @click="showEspacios = true">
@@ -55,7 +55,7 @@
         </b-row>
       </b-card>
 
-      <b-card class="shadow-card mb-4 filtros-listado">
+      <b-card class="shadow-card mb-4 filtros-listado" data-tour="libro-filtros">
         <b-row>
           <b-col md="5">
             <b-form-group label-for="libro-busqueda">
@@ -94,6 +94,7 @@
         stacked="md"
         head-row-variant="warning"
         class="table-cabecera-interna shadow-card white"
+        data-tour="libro-tabla"
         :items="movimientos"
         :fields="camposTabla"
         :busy="loading"
@@ -263,6 +264,7 @@ export default {
   },
   async mounted() {
     await Promise.all([this.cargar(), this.cargarEspacios()])
+    this.$tutorial?.ofrecer('cementerio-libro')
   },
   async activated() {
     await Promise.all([this.cargar(), this.cargarEspacios()])

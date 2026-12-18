@@ -4,7 +4,10 @@
       <Breadcrumbs />
       <h1 class="text-center mt-4 banner-title"><b> {{ title }} </b> </h1>
       <h4 v-if="subtitle" class="text-center banner-subtitle"><b> {{ subtitle }} </b></h4>
-      <br v-else />
+      <br v-else-if="!tutorial" />
+      <div v-if="tutorial" class="text-center mt-3 mb-2">
+        <TutorialBoton :tutorial="tutorial" />
+      </div>
     </b-card>
   </div>
 </template>
@@ -18,6 +21,11 @@ export default {
       default: '',
     },
     subtitle: {
+      type: String,
+      default: '',
+    },
+    // Id del tutorial guiado de la pantalla (config/tutoriales.js): muestra el botón «Ver tutorial».
+    tutorial: {
       type: String,
       default: '',
     },

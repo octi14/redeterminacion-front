@@ -18,6 +18,7 @@
         <div>
           <b-badge :variant="estadoInfo(obito.estado).variant" class="me-2">{{ estadoInfo(obito.estado).text }}</b-badge>
           <b-badge v-if="obito.origen === 'RELEVAMIENTO'" variant="light" class="text-dark border">Cargado por relevamiento</b-badge>
+          <b-badge v-if="obito.declaracion" variant="light" class="text-dark border">Declarado por {{ obito.declaracion.funeraria || 'una funeraria' }}</b-badge>
         </div>
         <div v-if="puedeEscribir || puedeEditar" class="d-flex flex-wrap gap-2">
           <b-button v-if="puedeEditar" size="sm" variant="outline-success" @click="showEditar = true">
@@ -42,7 +43,8 @@
         <b-col md="3"><Detail label="Foja" :value="String(obito.foja)" /></b-col>
         <b-col md="3"><Detail label="Libreta de cementerio Nº" :value="obito.libretaNumero" /></b-col>
         <b-col md="3"><Detail label="Fecha de fallecimiento" :value="formatFechaLibro(obito.fallecimiento && obito.fallecimiento.fecha)" /></b-col>
-        <b-col md="6"><Detail label="Domicilio" :value="obito.fallecido.domicilio" /></b-col>
+        <b-col md="3"><Detail label="Documento" :value="formatDocumento(obito.fallecido)" /></b-col>
+        <b-col md="3"><Detail label="Domicilio" :value="obito.fallecido.domicilio" /></b-col>
         <b-col md="2"><Detail label="Nacionalidad" :value="obito.fallecido.nacionalidad" /></b-col>
         <b-col md="2"><Detail label="Edad" :value="obito.fallecido.edad" /></b-col>
         <b-col md="2"><Detail label="Estado civil" :value="estadoCivil" /></b-col>
@@ -72,6 +74,7 @@
           </div>
           <div v-if="descripcion(movimiento)" class="mt-1">{{ descripcion(movimiento) }}</div>
           <div v-if="movimiento.observaciones" class="mt-1 text-muted">{{ movimiento.observaciones }}</div>
+          <EspaciosModificados :movimiento="movimiento" />
         </li>
       </ul>
 
@@ -82,13 +85,14 @@
 
 <script>
 import Detail from '~/components/cementerio/DetailField.vue'
+import EspaciosModificados from '~/components/cementerio/libro/EspaciosModificados.vue'
 import ObitoEditarModal from '~/components/cementerio/libro/ObitoEditarModal.vue'
 import { ESTADOS_CIVILES, ESTADOS_OBITO } from '~/config/cementerioLibro'
 import { getErrorMessage } from '~/utils/cementerio'
-import { formatFechaLibro, formatUbicacion, nombreCompleto, tipoMovimientoInfo } from '~/utils/cementerioLibro'
+import { formatDocumento, formatFechaLibro, formatUbicacion, nombreCompleto, tipoMovimientoInfo } from '~/utils/cementerioLibro'
 
 export default {
-  components: { Detail, ObitoEditarModal },
+  components: { Detail, EspaciosModificados, ObitoEditarModal },
   emits: ['update:modelValue', 'accion', 'actualizado'],
   props: {
     modelValue: { type: Boolean, default: false },
@@ -126,6 +130,7 @@ export default {
     },
   },
   methods: {
+    formatDocumento,
     formatFechaLibro,
     estadoInfo(estado) {
       return ESTADOS_OBITO[estado] || { text: estado, variant: 'secondary' }

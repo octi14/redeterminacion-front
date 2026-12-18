@@ -28,7 +28,10 @@ definePageMeta({
   middleware: ['authenticated', 'require-admin'],
   permissions: ['cementerio.libro.read'],
 })
-useHead({ title: 'Constancias de cementerio - Hacienda Villa Gesell' })
+useHead({
+  title: 'Constancias de cementerio - Hacienda Villa Gesell',
+  bodyAttrs: { class: 'imprime-constancias' },
+})
 </script>
 
 <script>
@@ -126,11 +129,22 @@ export default {
     display: none;
   }
   .constancia-page {
+    min-height: 0;
     background: #fff;
     padding: 0;
   }
   .constancia-hojas {
     overflow: visible;
+  }
+}
+</style>
+
+<style>
+/* Todo el body usa la misma página que las hojas: si no, los contenedores vacíos que Nuxt agrega
+   al final abren una segunda hoja en blanco al imprimir una sola constancia. */
+@media print {
+  body.imprime-constancias {
+    page: constancia;
   }
 }
 </style>

@@ -13,6 +13,10 @@ export default {
     const response = await axios.$get(`/cementerio/libro/obitos/${id}`)
     return response.data
   },
+  buscarDeclaraciones: async (axios, params) => {
+    const response = await axios.$get('/cementerio/libro/declaraciones', { params: withoutEmpty(params) })
+    return response.data
+  },
   siguienteNumeroOrden: async (axios) => {
     const response = await axios.$get('/cementerio/libro/obitos/siguiente-numero-orden')
     return response.data.numeroOrden

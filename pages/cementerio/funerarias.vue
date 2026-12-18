@@ -73,6 +73,7 @@
               </b-form-group>
               <b-form-group label="CUIT">
                 <b-form-input v-model.trim="form.cuit" required inputmode="numeric" :disabled="saving" />
+                <small v-if="form.cuit && !cuitValido" class="text-danger">El CUIT debe tener 11 dígitos.</small>
               </b-form-group>
               <b-form-group label="Responsable">
                 <b-form-input v-model.trim="form.responsable" :disabled="saving" />
@@ -195,7 +196,11 @@ export default {
       return camposApilables(this.fields)
     },
     canSave() {
-      return Boolean(this.form.nombre && this.form.cuit)
+      return Boolean(this.form.nombre && this.cuitValido)
+    },
+    // Se acepta con guiones; el servidor lo guarda solo con números.
+    cuitValido() {
+      return /^\d{11}$/.test(String(this.form.cuit || '').replace(/[\s.-]/g, ''))
     },
     filteredFunerarias() {
       const term = this.search.toLowerCase()

@@ -31,6 +31,7 @@ export const getStatusLabel = status => ({
   APROBADO: 'Aprobado',
   RECHAZADO: 'Rechazado',
   PENDIENTE: 'Pendiente',
+  CORREGIDO: 'Corregido, a revisar',
 }[status] || String(status || '').replaceAll('_', ' '))
 
 export const getStatusVariant = status => ({
@@ -40,7 +41,32 @@ export const getStatusVariant = status => ({
   APROBADO: 'success',
   RECHAZADO: 'danger',
   PENDIENTE: 'warning',
+  CORREGIDO: 'info',
 }[status] || 'secondary')
+
+// Un comprobante pendiente que ya tuvo un rechazo es uno que la funeraria reemplazó.
+export const getReviewStatus = (estado, rechazos) => {
+  const actual = estado || 'PENDIENTE'
+  return actual === 'PENDIENTE' && rechazos && rechazos.length ? 'CORREGIDO' : actual
+}
+
+const MAX_ARCHIVO_MB = 15
+
+// Devuelve el problema del archivo elegido, o null si se puede enviar.
+export const mensajeArchivoInvalido = archivo => {
+  if (!archivo) return 'Debe seleccionar un archivo.'
+  const pesoMb = archivo.size / 1024 / 1024
+  return pesoMb > MAX_ARCHIVO_MB
+    ? `Tu archivo pesa ${pesoMb.toFixed(2)}MB, supera el límite (${MAX_ARCHIVO_MB}MB).`
+    : null
+}
+
+export const archivoParaEnviar = archivo => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve({ nombre: archivo.name, contentType: archivo.type, data: reader.result.split(',')[1] })
+  reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+  reader.readAsDataURL(archivo)
+})
 
 // El mensaje de error de ofetch es genérico ("[POST] url: 409 Conflict"); el motivo real viene en el cuerpo.
 export const getErrorMessage = (error, fallback = 'No se pudo completar la acción.') => {

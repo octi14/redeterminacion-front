@@ -15,6 +15,9 @@
 <script>
 import { forceCloseAllModals } from '~/utils/modalCleanup'
 
+// La moratoria 2026 venció el 31/8/2026: después de esa fecha el aviso no se muestra más.
+const FIN_MORATORIA_2026 = new Date('2026-09-01T00:00:00-03:00')
+
 export default {
   name: 'Default',
   provide() {
@@ -57,6 +60,8 @@ export default {
     },
     '$route.path'(newPath) {
       if (!import.meta.client) return
+      // Ya en el login el aviso cumplió su función: sin esto reaparece al volver al inicio sin loguearse.
+      if (newPath === '/login') this.sessionExpired = false
       if (newPath !== '/') {
         this.mostrarMoratoria = false
       } else if (this.debeMostrarMoratoria()) {
@@ -90,7 +95,7 @@ export default {
   },
   methods: {
     debeMostrarMoratoria() {
-      if (!import.meta.client) return false
+      if (!import.meta.client || new Date() >= FIN_MORATORIA_2026) return false
       return !localStorage.getItem('moratoria2026cerrada')
     },
     cerrarMoratoria() {

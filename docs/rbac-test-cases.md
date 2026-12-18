@@ -21,7 +21,7 @@ Crear o usar estos usuarios de prueba:
 | Cementerio revision | rol `cementerio_review` |
 | Cementerio admin | rol `cementerio_admin` |
 | Cementerio personal jefe (libro) | rol `cementerio_personal_jefe`: lo mismo que `cementerio_personal` más `cementerio.libro.espacios`, que habilita "Actualizar espacios" en `/cementerio/libro` y `POST /cementerio/libro/espacios/ajustes` (sin ese permiso la API devuelve 403 y la pantalla solo muestra "Historial de ajustes") |
-| Cementerio personal (libro) | rol `cementerio_personal`: `cementerio.libro.read` + `cementerio.libro.write`. Solo accede a `/cementerio/libro`; las pantallas de funerarias, solicitudes y configuraciones lo redirigen a `/`. Las APIs `/cementerio/libro/*` devuelven 403 a usuarios sin esos permisos |
+| Cementerio personal (libro) | rol `cementerio_personal`: `cementerio.libro.read` + `cementerio.libro.write`. Registra movimientos y entradas libres (tipo `LIBRE`: sin campos obligatorios, no crea óbito; su constancia muestra solo los datos completados). En observaciones y entradas libres puede además sumar o restar espacios por tipo (`modificacionesEspacios: [{ tipo, delta }]`, sin necesidad de `cementerio.libro.espacios`); en los demás movimientos la API lo rechaza con 400. En la inhumación puede buscar los fallecidos declarados por las funerarias que no están en el libro (`GET /cementerio/libro/declaraciones`, requiere `cementerio.libro.write`). Solo accede a `/cementerio/libro`; las pantallas de funerarias, solicitudes y configuraciones lo redirigen a `/`. Las APIs `/cementerio/libro/*` devuelven 403 a usuarios sin esos permisos |
 | Compras | rol `compras` |
 | Compras jefe | rol `compras_jefe` |
 | Hacienda jefe | rol `hacienda_jefe` |

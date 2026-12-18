@@ -18,66 +18,78 @@
     </div>
 
     <div class="acto">
-      <div class="acto__sello">{{ tipoInfo(movimiento.tipo).text.toUpperCase() }}</div>
+      <div class="acto__sello">{{ sello }}</div>
       <div class="acto__texto">{{ frase }}</div>
     </div>
 
-    <section class="bloque">
-      <h4>Datos del libro y del fallecido</h4>
-      <div class="campos">
-        <Campo label="Orden Nº" :value="String(obito.numeroOrden)" class="c4" destacado />
-        <Campo label="Foja Nº" :value="String(obito.foja)" class="c4" destacado />
-        <Campo label="Libreta de cementerio Nº" :value="obito.libretaNumero" class="c4" />
-        <Campo label="Apellido y nombre" :value="nombre" class="c8" destacado />
-        <Campo label="Edad" :value="obito.fallecido.edad" class="c4" />
-        <Campo label="Domicilio" :value="obito.fallecido.domicilio" class="c8" />
-        <Campo label="Nacionalidad" :value="obito.fallecido.nacionalidad" class="c4" />
-        <Campo label="Estado civil" :value="estadoCivil" class="c4" />
-        <Campo label="Fecha de fallecimiento" :value="fechaFallecimiento" class="c4" />
-        <Campo label="Causa" :value="fallecimiento.causa" class="c4" />
-        <Campo label="Registro Civil, acta Nº" :value="fallecimiento.registroCivilActa" class="c6" />
-        <Campo label="Facultativo" :value="fallecimiento.facultativo" class="c6" />
-      </div>
-    </section>
-
-    <section class="bloque">
-      <h4>Ubicación y datos catastrales</h4>
-      <div v-if="!tieneDesdeHacia" class="campos">
-        <Campo v-for="item in ubicacionHacia" :key="item.label" :label="item.label" :value="item.value" class="c3" destacado />
-      </div>
-      <div v-else class="desdehacia">
-        <div class="caja">
-          <h5>Desde</h5>
-          <div v-if="ubicacionDesde.length" class="caja__campos">
-            <Campo v-for="item in ubicacionDesde" :key="item.label" :label="item.label" :value="item.value" class="c-caja" destacado />
-          </div>
-          <p v-else class="caja__vacio">Sin ubicación previa registrada</p>
+    <!-- Entrada libre: solo lo que se completó, tal como se escribió -->
+    <template v-if="esLibre">
+      <section v-for="grupo in gruposLibres" :key="grupo.titulo" class="bloque">
+        <h4>{{ grupo.titulo }}</h4>
+        <div class="campos">
+          <Campo v-for="campo in grupo.campos" :key="campo.key" :label="campo.label" :value="campo.value" :class="campo.clase" />
         </div>
-        <div class="flecha">&#10140;</div>
-        <div class="caja">
-          <h5>{{ movimiento.tipo === 'TRASLADO' ? 'Hacia' : 'Situación actual' }}</h5>
-          <div v-if="ubicacionHacia.length" class="caja__campos">
-            <Campo v-for="item in ubicacionHacia" :key="item.label" :label="item.label" :value="item.value" class="c-caja" destacado />
-          </div>
-          <p v-else class="caja__vacio">{{ destinoSinUbicacion }}</p>
+      </section>
+    </template>
+
+    <template v-else>
+      <section class="bloque">
+        <h4>Datos del libro y del fallecido</h4>
+        <div class="campos">
+          <Campo label="Orden Nº" :value="String(obito.numeroOrden)" class="c4" destacado />
+          <Campo label="Foja Nº" :value="String(obito.foja)" class="c4" destacado />
+          <Campo label="Libreta de cementerio Nº" :value="obito.libretaNumero" class="c4" />
+          <Campo label="Apellido y nombre" :value="nombre" class="c8" destacado />
+          <Campo label="Edad" :value="obito.fallecido.edad" class="c4" />
+          <Campo label="Domicilio" :value="obito.fallecido.domicilio" class="c8" />
+          <Campo label="Nacionalidad" :value="obito.fallecido.nacionalidad" class="c4" />
+          <Campo label="Estado civil" :value="estadoCivil" class="c4" />
+          <Campo label="Fecha de fallecimiento" :value="fechaFallecimiento" class="c4" />
+          <Campo label="Causa" :value="fallecimiento.causa" class="c4" />
+          <Campo label="Registro Civil, acta Nº" :value="fallecimiento.registroCivilActa" class="c4" />
+          <Campo label="Facultativo" :value="fallecimiento.facultativo" class="c4" />
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section v-if="familiar.nombre || familiar.domicilio || familiar.telefono" class="bloque">
-      <h4>Familiar responsable</h4>
-      <div class="campos">
-        <Campo label="Apellido y nombre" :value="familiar.nombre" class="c5" />
-        <Campo label="Domicilio" :value="familiar.domicilio" class="c4" />
-        <Campo label="Teléfono" :value="familiar.telefono" class="c3" />
-      </div>
-    </section>
+      <section class="bloque">
+        <h4>Ubicación y datos catastrales</h4>
+        <div v-if="!tieneDesdeHacia" class="campos">
+          <Campo v-for="item in ubicacionHacia" :key="item.label" :label="item.label" :value="item.value" class="c3" destacado />
+        </div>
+        <div v-else class="desdehacia">
+          <div class="caja">
+            <h5>Desde</h5>
+            <div v-if="ubicacionDesde.length" class="caja__campos">
+              <Campo v-for="item in ubicacionDesde" :key="item.label" :label="item.label" :value="item.value" class="c-caja" destacado />
+            </div>
+            <p v-else class="caja__vacio">Sin ubicación previa registrada</p>
+          </div>
+          <div class="flecha">&#10140;</div>
+          <div class="caja">
+            <h5>{{ movimiento.tipo === 'TRASLADO' ? 'Hacia' : 'Situación actual' }}</h5>
+            <div v-if="ubicacionHacia.length" class="caja__campos">
+              <Campo v-for="item in ubicacionHacia" :key="item.label" :label="item.label" :value="item.value" class="c-caja" destacado />
+            </div>
+            <p v-else class="caja__vacio">{{ destinoSinUbicacion }}</p>
+          </div>
+        </div>
+      </section>
 
-    <section v-if="movimiento.observaciones || obito.observaciones" class="bloque">
+      <section v-if="familiar.nombre || familiar.domicilio || familiar.telefono" class="bloque">
+        <h4>Familiar responsable</h4>
+        <div class="campos">
+          <Campo label="Apellido y nombre" :value="familiar.nombre" class="c4" />
+          <Campo label="Domicilio" :value="familiar.domicilio" class="c6" />
+          <Campo label="Teléfono" :value="familiar.telefono" class="c2" />
+        </div>
+      </section>
+    </template>
+
+    <section v-if="movimiento.observaciones || observacionesObito" class="bloque">
       <h4>Observaciones</h4>
       <div class="obs">
         <p v-if="movimiento.observaciones">{{ movimiento.observaciones }}</p>
-        <p v-if="obito.observaciones"><small>Del óbito:</small> {{ obito.observaciones }}</p>
+        <p v-if="observacionesObito"><small>Del óbito:</small> {{ observacionesObito }}</p>
       </div>
     </section>
 
@@ -99,32 +111,35 @@
 
     <div class="empuje"></div>
 
-    <div class="firmas">
-      <div class="firma">Firma y sello de la administración</div>
-      <div class="firma">
-        Registrado por
-        <small>{{ movimiento.registradoPor || '-' }} · {{ formatFechaHoraLibro(movimiento.createdAt) }}</small>
+    <!-- Firmas y pie van juntos: si no entran en la hoja, pasan todos a la siguiente -->
+    <div class="cierre">
+      <div class="firmas">
+        <div class="firma">Firma y sello de la administración</div>
+        <div class="firma">
+          Registrado por
+          <small>{{ movimiento.registradoPor || '-' }} · {{ formatFechaHoraLibro(movimiento.createdAt) }}</small>
+        </div>
       </div>
-    </div>
 
-    <div class="transcripcion">
-      <span class="transcripcion__caja"></span>
-      <span>Pasado en limpio al libro</span>
-      <span class="transcripcion__linea">Fecha:</span>
-      <span class="transcripcion__linea">Por:</span>
-    </div>
+      <div class="transcripcion">
+        <span class="transcripcion__caja"></span>
+        <span>Pasado en limpio al libro</span>
+        <span class="transcripcion__linea">Fecha:</span>
+        <span class="transcripcion__linea">Por:</span>
+      </div>
 
-    <footer class="pie">
-      Teléfono 02255 457448 · cementeriogesell@yahoo.com.ar<br>
-      Constancia emitida por el sistema del Cementerio Municipal. Se completa con la firma y sello de la administración.
-    </footer>
+      <footer class="pie">
+        Teléfono 02255 457448 · cementeriogesell@yahoo.com.ar<br>
+        Constancia emitida por el sistema del Cementerio Municipal. Se completa con la firma y sello de la administración.
+      </footer>
+    </div>
   </article>
 </template>
 
 <script>
 import { h } from 'vue'
 import logo from '~/assets/logoVGheader2.png'
-import { ESTADOS_CIVILES } from '~/config/cementerioLibro'
+import { ENTRADA_LIBRE_GRUPOS, ESTADOS_CIVILES } from '~/config/cementerioLibro'
 import {
   camposUbicacion, formatFechaHoraLibro, formatFechaLibro, formatUbicacion, nombreCompleto, tipoMovimientoInfo,
 } from '~/utils/cementerioLibro'
@@ -160,7 +175,29 @@ export default {
     familiar() {
       return this.obito.familiarResponsable || {}
     },
+    esLibre() {
+      return this.movimiento.tipo === 'LIBRE'
+    },
+    // Campos completados de la entrada libre. "Movimiento" va aparte, en el recuadro de arriba.
+    gruposLibres() {
+      const libre = this.movimiento.libre || {}
+      return ENTRADA_LIBRE_GRUPOS
+        .map(({ titulo, campos }) => ({
+          titulo: titulo === 'Registro' ? 'Datos del libro' : titulo,
+          campos: campos
+            .filter((campo) => campo.key !== 'movimiento' && libre[campo.key])
+            .map((campo) => ({ key: campo.key, label: campo.label, value: libre[campo.key], clase: titulo === 'Registro' ? 'c3' : `c${Math.max(3, campo.md)}` })),
+        }))
+        .filter((grupo) => grupo.campos.length)
+    },
+    observacionesObito() {
+      return this.obito ? this.obito.observaciones : ''
+    },
+    sello() {
+      return this.esLibre ? 'REGISTRO' : this.tipoInfo(this.movimiento.tipo).text.toUpperCase()
+    },
     titulo() {
+      if (this.esLibre) return 'Constancia de registro'
       return `Constancia de ${this.tipoInfo(this.movimiento.tipo).text.toLowerCase()}`
     },
     nombre() {
@@ -187,6 +224,10 @@ export default {
       return 'Sin ubicación: el óbito figura exhumado'
     },
     frase() {
+      if (this.esLibre) {
+        const anotado = (this.movimiento.libre || {}).movimiento
+        return anotado ? `Se registró en el libro del cementerio: ${anotado.replace(/[.\s]+$/, '')}.` : 'Se registró en el libro del cementerio lo que se detalla a continuación.'
+      }
       const fecha = formatFechaLibro(this.movimiento.fecha)
       const nombre = this.nombre
       if (this.movimiento.tipo === 'INHUMACION') return `Se inhumó el cuerpo de ${nombre} el ${fecha} en la sepultura indicada.`
@@ -257,6 +298,7 @@ export default {
 .bloque h4 { margin: 0 0 1.5mm; padding: 0.6mm 2.5mm; background: var(--crema); border: 1px solid #cfcf8a; font-size: 9.5pt; letter-spacing: 0.07em; text-transform: uppercase; color: #444; }
 .campos { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.8mm 4mm; padding: 0 1mm; }
 .campos :deep(.campo) { grid-column: span 6; border-bottom: 1px dotted #888; padding-bottom: 0.5mm; min-height: 7.5mm; }
+.campos :deep(.c2) { grid-column: span 2; }
 .campos :deep(.c3) { grid-column: span 3; }
 .campos :deep(.c4) { grid-column: span 4; }
 .campos :deep(.c5) { grid-column: span 5; }
@@ -285,6 +327,7 @@ export default {
 
 .empuje { flex: 1; min-height: 2mm; }
 
+.cierre { break-inside: avoid; }
 .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 14mm; margin-top: 9mm; break-inside: avoid; }
 .firma { text-align: center; font-size: 9pt; padding-top: 1.5mm; border-top: 1px solid var(--linea); }
 .firma small { display: block; color: var(--gris); }

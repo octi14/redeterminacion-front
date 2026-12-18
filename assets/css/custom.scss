@@ -1284,3 +1284,8 @@ form .field-help-icon,
     flex-wrap: wrap;
   }
 }
+
+// El tema (minty) pinta de blanco los enlaces de los avisos y sobre los fondos claros no se leen.
+.alert a:not(.btn) {
+  color: inherit;
+}

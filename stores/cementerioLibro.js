@@ -22,6 +22,10 @@ export const useCementerioLibroStore = defineStore('cementerioLibro', {
       return await CementerioLibroService.listarObitos(useApi(), params)
     },
 
+    async buscarDeclaraciones(params) {
+      return await CementerioLibroService.buscarDeclaraciones(useApi(), params)
+    },
+
     async getObito({ id }) {
       return await CementerioLibroService.obtenerObito(useApi(), { id })
     },

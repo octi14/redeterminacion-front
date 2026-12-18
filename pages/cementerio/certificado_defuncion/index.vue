@@ -56,23 +56,7 @@
         </b-alert>
       </b-card>
 
-      <b-alert
-        v-for="periodo in pendientesConfirmacion"
-        :key="periodo.id || periodo._id"
-        :model-value="true"
-        variant="warning"
-        class="shadow-card"
-      >
-        <b-row align-v="center">
-          <b-col>
-            <strong>La declaración de {{ periodoLabel(periodo) }} está lista para confirmar.</strong>
-            Revisá el resumen y adjuntá el comprobante del pago mensual.
-          </b-col>
-          <b-col cols="12" md="auto" class="mt-2 mt-md-0">
-            <b-button variant="warning" class="w-100" @click="abrirConfirmacion(periodo)">Revisar y confirmar</b-button>
-          </b-col>
-        </b-row>
-      </b-alert>
+      <AvisosCarrusel :key="funerariaSeleccionada" :avisos="avisosPeriodos" @accion="aviso => aviso.abrir()" />
 
       <b-card v-if="periodoAbierto" class="shadow-card mb-4">
         <b-row align-v="center" class="mb-3">
@@ -214,6 +198,12 @@
         </div>
       </template>
     </b-modal>
+    <CorreccionModal
+      v-model="showCorreccion"
+      :periodo="periodoCorreccion"
+      @actualizar="cargar"
+      @reenviado="periodoReenviado"
+    />
     <DeclarationDetailModal v-model="showDetallePeriodo" :periodo="periodoDetalle" />
     <FunerariaDatosModal v-model="showFunerariaDatos" :funeraria="funerariaDatos" @guardado="cargar" />
   </div>
@@ -229,16 +219,18 @@ definePageMeta({
 <script>
 import { TIPOS_SEPULTURA, ESTADOS_PERIODO } from '~/config/cementerio'
 import {
-  CAMPOS_FUNERARIA, camposApilables, formatCurrency, formatPeriodLabel, funerariaFaltantes, getErrorMessage, getStatusLabel, getStatusVariant,
+  CAMPOS_FUNERARIA, archivoParaEnviar, camposApilables, formatCurrency, formatPeriodLabel, funerariaFaltantes, getErrorMessage, getStatusLabel, getStatusVariant,
 } from '~/utils/cementerio'
 import PeriodSummary from '~/components/cementerio/PeriodSummary.vue'
 import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeclarationDetailModal from '~/components/cementerio/DeclarationDetailModal.vue'
+import AvisosCarrusel from '~/components/cementerio/AvisosCarrusel.vue'
+import CorreccionModal from '~/components/cementerio/CorreccionModal.vue'
 import FunerariaDatosModal from '~/components/cementerio/FunerariaDatosModal.vue'
 
 export default {
-  components: { PeriodSummary, LoadingOverlay, ListPagination, DeclarationDetailModal, FunerariaDatosModal },
+  components: { AvisosCarrusel, PeriodSummary, LoadingOverlay, ListPagination, DeclarationDetailModal, CorreccionModal, FunerariaDatosModal },
   setup() {
     const { showToast } = useProjectToast()
     return { showToast }
@@ -250,6 +242,8 @@ export default {
       funerariaSeleccionada: '',
       showConfirmacion: false,
       showDetallePeriodo: false,
+      showCorreccion: false,
+      periodoCorreccionId: '',
       showFunerariaDatos: false,
       avisoDatosMostrado: false,
       camposFuneraria: CAMPOS_FUNERARIA,
@@ -317,6 +311,33 @@ export default {
     },
     pendientesConfirmacion() {
       return this.periodos.filter(periodo => periodo.estado === ESTADOS_PERIODO.PENDIENTE_CONFIRMACION)
+    },
+    periodosDevueltos() {
+      return this.periodos.filter(periodo => periodo.estado === ESTADOS_PERIODO.RECHAZADO)
+    },
+    // Primero lo devuelto por Recaudaciones y después lo que falta confirmar.
+    avisosPeriodos() {
+      return [
+        ...this.periodosDevueltos.map(periodo => ({
+          key: periodo.id || periodo._id,
+          variant: 'danger',
+          titulo: `Recaudaciones devolvió la declaración de ${this.periodoLabel(periodo)}.`,
+          texto: 'Corregí los comprobantes rechazados y volvé a enviarla.',
+          boton: this.$can('cementerio.confirm') ? 'Corregir comprobantes' : '',
+          abrir: () => this.abrirCorreccion(periodo),
+        })),
+        ...this.pendientesConfirmacion.map(periodo => ({
+          key: periodo.id || periodo._id,
+          variant: 'warning',
+          titulo: `La declaración de ${this.periodoLabel(periodo)} está lista para confirmar.`,
+          texto: 'Revisá el resumen y adjuntá el comprobante del pago mensual.',
+          boton: 'Revisar y confirmar',
+          abrir: () => this.abrirConfirmacion(periodo),
+        })),
+      ]
+    },
+    periodoCorreccion() {
+      return this.periodos.find(periodo => (periodo.id || periodo._id) === this.periodoCorreccionId) || null
     },
     periodosAnteriores() {
       return this.periodos
@@ -499,28 +520,24 @@ export default {
       this.comprobanteMensual = null
       this.showConfirmacion = true
     },
+    abrirCorreccion(periodo) {
+      this.periodoCorreccionId = periodo.id || periodo._id
+      this.showCorreccion = true
+    },
+    async periodoReenviado() {
+      this.notify('La declaración fue enviada nuevamente a Recaudaciones.')
+      await this.cargar()
+    },
     abrirDetallePeriodo(periodo) {
       this.periodoDetalle = periodo
       this.showDetallePeriodo = true
-    },
-    blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.readAsDataURL(blob)
-        reader.onloadend = () => resolve(reader.result.split(',')[1])
-        reader.onerror = reject
-      })
     },
     async confirmarPeriodo() {
       if (this.enviando) return
       this.enviando = true
       this.mensajeEspera = 'Confirmando el período y cargando el comprobante mensual...'
       try {
-        const comprobantePagoMensual = {
-          nombre: this.comprobanteMensual.name,
-          contentType: this.comprobanteMensual.type,
-          data: await this.blobToBase64(this.comprobanteMensual),
-        }
+        const comprobantePagoMensual = await archivoParaEnviar(this.comprobanteMensual)
         await useCementerioStore().confirmarPeriodo({
           id: this.periodoSeleccionado.id || this.periodoSeleccionado._id,
           comprobantePagoMensual,

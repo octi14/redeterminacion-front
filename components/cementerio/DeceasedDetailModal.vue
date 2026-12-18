@@ -10,8 +10,8 @@
         <b-col md="6"><Detail label="Importe" :value="importe" /></b-col>
         <b-col md="6">
           <Detail label="Estado de revisión">
-            <b-badge :variant="statusVariant(fallecido.estadoRevisionPago || 'PENDIENTE')" class="estado-badge">
-              {{ estadoLabel(fallecido.estadoRevisionPago || 'PENDIENTE') }}
+            <b-badge :variant="statusVariant(estado)" class="estado-badge">
+              {{ estadoLabel(estado) }}
             </b-badge>
           </Detail>
         </b-col>
@@ -28,7 +28,7 @@
           </Detail>
         </b-col>
         <b-col cols="12" v-if="fallecido.observacionRevisionPago">
-          <Detail label="Observación de revisión" :value="fallecido.observacionRevisionPago" />
+          <Detail label="Motivo del rechazo" :value="fallecido.observacionRevisionPago" />
         </b-col>
       </b-row>
 
@@ -53,7 +53,7 @@
 
 <script>
 import { TIPOS_SEPULTURA } from '~/config/cementerio'
-import { formatCurrency, getStatusLabel, getStatusVariant, nombrePais } from '~/utils/cementerio'
+import { getReviewStatus, formatCurrency, getStatusLabel, getStatusVariant, nombrePais } from '~/utils/cementerio'
 import Detail from '~/components/cementerio/DetailField.vue'
 import FilePreview from '~/components/common/FilePreview.vue'
 
@@ -65,6 +65,9 @@ export default {
     fallecido: { type: Object, default: null },
   },
   computed: {
+    estado() {
+      return this.fallecido ? getReviewStatus(this.fallecido.estadoRevisionPago, this.fallecido.rechazosPago) : ''
+    },
     responsable() {
       return (this.fallecido && this.fallecido.responsableObito) || {}
     },

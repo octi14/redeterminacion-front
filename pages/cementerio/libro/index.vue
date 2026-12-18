@@ -21,7 +21,7 @@
 
       <b-alert v-model="mostrarRegistrado" variant="success" dismissible class="shadow-card">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <span>El movimiento fue registrado.</span>
+          <span>Quedó registrado en el libro.</span>
           <NuxtLink v-if="ultimoMovimientoId" :to="enlaceConstancia([ultimoMovimientoId])">
             <b-button size="sm" variant="success"><i class="bi bi-file-earmark-text me-1"></i>Ver constancia</b-button>
           </NuxtLink>
@@ -60,7 +60,7 @@
           <b-col md="5">
             <b-form-group label-for="libro-busqueda">
               <template #label><i class="bi bi-search"></i> Buscar óbito</template>
-              <b-form-input id="libro-busqueda" v-model="busqueda" placeholder="Ingresá apellido, nombre, Nº de orden o foja" />
+              <b-form-input id="libro-busqueda" v-model="busqueda" placeholder="Ingresá apellido, nombre, documento o Nº de orden" />
             </b-form-group>
           </b-col>
           <b-col md="3">
@@ -103,24 +103,28 @@
         <template #table-busy>
           <LoadingState text="Cargando movimientos..." variant="primary" />
         </template>
-        <template #cell(fecha)="row">{{ formatFecha(row.item.fecha) }}</template>
+        <template #cell(fecha)="row">{{ esLibre(row.item) ? (row.item.libre?.fecha || '-') : formatFecha(row.item.fecha) }}</template>
         <template #cell(tipo)="row">
           <b-badge :variant="tipoInfo(row.item.tipo).variant" class="estado-badge">{{ tipoInfo(row.item.tipo).text }}</b-badge>
           <b-badge v-if="row.item.altaPorRelevamiento" variant="light" class="estado-badge text-dark border ms-1">Relevamiento</b-badge>
         </template>
-        <template #cell(obito)="row">{{ nombreCompleto({ apellido: row.item.obito.apellido, nombre: row.item.obito.nombre }) }}</template>
-        <template #cell(numeroOrden)="row">{{ row.item.obito.numeroOrden }}</template>
-        <template #cell(foja)="row">{{ row.item.obito.foja }}</template>
+        <template #cell(obito)="row">{{ nombreCompleto({ apellido: row.item.obito.apellido, nombre: row.item.obito.nombre }) || '-' }}</template>
+        <template #cell(numeroOrden)="row">{{ row.item.obito.numeroOrden || '-' }}</template>
+        <template #cell(foja)="row">{{ row.item.obito.foja || '-' }}</template>
         <template #cell(detalle)="row">
           <div>{{ descripcion(row.item) }}</div>
           <small v-if="row.item.observaciones" class="text-muted">{{ recortar(row.item.observaciones) }}</small>
+          <EspaciosModificados :movimiento="row.item" />
         </template>
         <template #cell(acciones)="row">
           <div class="acciones-fila">
-            <b-button size="sm" variant="outline-secondary" title="Ver óbito" aria-label="Ver óbito" @click="abrirDetalle(row.item.obito.id)">
+            <b-button v-if="esLibre(row.item)" size="sm" variant="outline-secondary" title="Ver entrada" aria-label="Ver entrada" @click="abrirEntradaLibre(row.item)">
+              <i class="bi bi-eye"></i><span class="d-md-none ms-1">Ver entrada</span>
+            </b-button>
+            <b-button v-else size="sm" variant="outline-secondary" title="Ver óbito" aria-label="Ver óbito" @click="abrirDetalle(row.item.obito.id)">
               <i class="bi bi-eye"></i><span class="d-md-none ms-1">Ver óbito</span>
             </b-button>
-            <NuxtLink v-if="row.item.tipo !== 'OBSERVACION'" :to="enlaceConstancia([row.item._id])">
+            <NuxtLink v-if="generaConstancia(row.item.tipo)" :to="enlaceConstancia([row.item._id])">
               <b-button size="sm" variant="outline-success" title="Ver e imprimir constancia" aria-label="Ver e imprimir constancia">
                 <i class="bi bi-file-earmark-text"></i><span class="ms-1">Constancia</span>
               </b-button>
@@ -137,6 +141,7 @@
       :obito-inicial="obitoParaMovimiento"
       @registrado="alRegistrar"
     />
+    <EntradaLibreModal v-model="showEntradaLibre" :entrada="entradaLibre" @registrado="alRegistrar" />
     <EspaciosModal
       v-model="showEspacios"
       :espacios="espacios"
@@ -166,12 +171,14 @@ import ListPagination from '~/components/cementerio/ListPagination.vue'
 import MovimientoModal from '~/components/cementerio/libro/MovimientoModal.vue'
 import ObitoDetalleModal from '~/components/cementerio/libro/ObitoDetalleModal.vue'
 import EspaciosModal from '~/components/cementerio/libro/EspaciosModal.vue'
-import { TIPOS_MOVIMIENTO, TIPOS_UBICACION } from '~/config/cementerioLibro'
+import EspaciosModificados from '~/components/cementerio/libro/EspaciosModificados.vue'
+import EntradaLibreModal from '~/components/cementerio/libro/EntradaLibreModal.vue'
+import { ENTRADA_LIBRE_HABILITADA, TIPOS_MOVIMIENTO, TIPOS_UBICACION, generaConstancia } from '~/config/cementerioLibro'
 import { camposApilables, getErrorMessage } from '~/utils/cementerio'
-import { formatFechaLibro, formatUbicacion, nombreCompleto, tipoMovimientoInfo } from '~/utils/cementerioLibro'
+import { describirEntradaLibre, formatFechaLibro, formatUbicacion, nombreCompleto, tipoMovimientoInfo } from '~/utils/cementerioLibro'
 
 export default {
-  components: { ListPagination, MovimientoModal, ObitoDetalleModal, EspaciosModal },
+  components: { ListPagination, MovimientoModal, ObitoDetalleModal, EspaciosModal, EspaciosModificados, EntradaLibreModal },
   data: () => ({
     loading: true,
     loadError: '',
@@ -185,12 +192,14 @@ export default {
     showMovimiento: false,
     movimientoTipo: 'INHUMACION',
     obitoParaMovimiento: null,
+    showEntradaLibre: false,
+    entradaLibre: null, // sin entrada, el modal es el formulario en blanco
     showDetalle: false,
     detalleId: '',
     showEspacios: false,
     mostrarRegistrado: false,
     ultimoMovimientoId: '',
-    tiposMovimiento: TIPOS_MOVIMIENTO,
+    tiposMovimiento: TIPOS_MOVIMIENTO.filter((item) => item.value !== 'LIBRE' || ENTRADA_LIBRE_HABILITADA),
     fields: [
       { key: 'fecha', label: 'Fecha' },
       { key: 'tipo', label: 'Movimiento' },
@@ -227,9 +236,8 @@ export default {
     tipoOptions() {
       return [{ value: '', text: 'Todos' }, ...TIPOS_MOVIMIENTO.map((item) => ({ value: item.value, text: item.text }))]
     },
-    // Las observaciones no generan constancia.
     idsConstanciaPagina() {
-      return this.movimientos.filter((item) => item.tipo !== 'OBSERVACION').map((item) => item._id)
+      return this.movimientos.filter((item) => generaConstancia(item.tipo)).map((item) => item._id)
     },
     hayFiltros() {
       return Boolean(this.busqueda || this.tipo || this.fechaDesde || this.fechaHasta)
@@ -264,6 +272,8 @@ export default {
   },
   methods: {
     nombreCompleto,
+    generaConstancia,
+    esLibre: (movimiento) => movimiento.tipo === 'LIBRE',
     tipoInfo: tipoMovimientoInfo,
     formatFecha: formatFechaLibro,
     filtrar() {
@@ -309,7 +319,7 @@ export default {
     },
     async alRegistrar(resultado) {
       const movimiento = resultado && resultado.movimiento
-      this.ultimoMovimientoId = movimiento && movimiento.tipo !== 'OBSERVACION' ? String(movimiento._id) : ''
+      this.ultimoMovimientoId = movimiento && generaConstancia(movimiento.tipo) ? String(movimiento._id) : ''
       this.mostrarRegistrado = true
       await Promise.all([this.cargar(), this.cargarEspacios()])
     },
@@ -317,6 +327,7 @@ export default {
       return { path: '/cementerio/libro/constancia', query: { ids: ids.join(',') } }
     },
     descripcion(movimiento) {
+      if (this.esLibre(movimiento)) return describirEntradaLibre(movimiento.libre)
       const desde = formatUbicacion(movimiento.ubicacionDesde)
       const hacia = formatUbicacion(movimiento.ubicacionHacia)
       if (movimiento.tipo === 'INHUMACION') return `Sepultura: ${hacia}`
@@ -328,9 +339,17 @@ export default {
       return texto.length > 120 ? `${texto.slice(0, 120)}...` : texto
     },
     abrirMovimiento(tipo, obito = null) {
+      if (tipo === 'LIBRE') {
+        this.abrirEntradaLibre()
+        return
+      }
       this.movimientoTipo = tipo
       this.obitoParaMovimiento = obito
       this.showMovimiento = true
+    },
+    abrirEntradaLibre(entrada = null) {
+      this.entradaLibre = entrada
+      this.showEntradaLibre = true
     },
     abrirDetalle(id) {
       this.detalleId = id

@@ -235,7 +235,7 @@
         <b-col lg="6">
           <b-form-group label="Certificado de defunción *" label-for="doc-cert">
             <b-form-file id="doc-cert" v-model="documentos.certificadoDefuncion" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"
-              @change="checkDocumentSize('certificadoDefuncion', $event); touchDoc('certificadoDefuncion')"></b-form-file>
+              @update:model-value="validarDocumento('certificadoDefuncion', $event)"></b-form-file>
             <div v-if="docErrors.certificadoDefuncion" class="validation-error">
               <i class="bi bi-exclamation-octagon text-danger"></i> {{ docErrors.certificadoDefuncion }}
             </div>
@@ -244,7 +244,7 @@
         <b-col lg="6">
           <b-form-group :label="exentoPagoTasa ? 'Comprobante de exento de pago *' : 'Comprobante de pago de Tasa Derecho de cementerio *'" label-for="doc-pago">
             <b-form-file id="doc-pago" v-model="documentos.comprobantePagoTasa" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"
-              @change="checkDocumentSize('comprobantePagoTasa', $event); touchDoc('comprobantePagoTasa')"></b-form-file>
+              @update:model-value="validarDocumento('comprobantePagoTasa', $event)"></b-form-file>
             <div v-if="docErrors.comprobantePagoTasa" class="validation-error">
               <i class="bi bi-exclamation-octagon text-danger"></i> {{ docErrors.comprobantePagoTasa }}
             </div>
@@ -288,8 +288,8 @@
       </h3></div>
     </template>
     <div class="centeredContainer">
-      <p class="modal-subtitle">¡Tu solicitud fue registrada!</p>
-      <p class="">Pronto recibirás novedades por correo electrónico.</p>
+      <p class="modal-subtitle">¡El fallecido fue registrado!</p>
+      <p class="">Ya podés verlo en la declaración jurada del período.</p>
     </div>
   </BModal>
 </div>
@@ -306,7 +306,7 @@ definePageMeta({
 import { required, numeric, email } from '@vuelidate/validators';
 import { TIPOS_SEPULTURA, TIPOS_DOCUMENTO_RESPONSABLE, REGLAS_DOCUMENTO_RESPONSABLE, REGLAS_CODIGO_POSTAL, PAIS_ARGENTINA, PROVINCIAS } from '~/config/cementerio';
 import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue';
-import { getErrorMessage, funerariaFaltantes, opcionesPaises } from '~/utils/cementerio';
+import { getErrorMessage, funerariaFaltantes, mensajeArchivoInvalido, opcionesPaises } from '~/utils/cementerio';
 
 export default{
   components: { LoadingOverlay },
@@ -354,7 +354,6 @@ export default{
       TIPOS_DOCUMENTO_RESPONSABLE,
       PROVINCIAS,
       PAISES: opcionesPaises(),
-      maxFileSize: 15 * 1024 * 1024,
       editId: null,
       loadingRecord: false,
       loadError: '',
@@ -368,7 +367,6 @@ export default{
       tipoSepultura: '',
       documentos: { certificadoDefuncion: null, comprobantePagoTasa: null },
       documentosExistentes: {},
-      docTouched: { certificadoDefuncion: false, comprobantePagoTasa: false },
       docErrors: { certificadoDefuncion: null, comprobantePagoTasa: null },
       exentoPagoTasa: false,
       showOk: false,
@@ -388,10 +386,6 @@ export default{
     },
     reglaDocumento(){
       return REGLAS_DOCUMENTO_RESPONSABLE[this.responsable.tipoDocumento] || null;
-    },
-    precioAplicado(){
-      const tipo = TIPOS_SEPULTURA.find(item => item.value === this.tipoSepultura);
-      return tipo ? tipo.precio : null;
     },
     tiposSinCupoTexto(){
       return TIPOS_SEPULTURA
@@ -510,34 +504,15 @@ export default{
     onOkClosed(){
       this.$router.push('/cementerio/certificado_defuncion')
     },
-    touchDoc(field){
-      this.docTouched[field] = true;
-      if(!this.documentos[field]){
-        this.docErrors[field] = 'Debe seleccionar un archivo.'
-      }else{
-        this.docErrors[field] = null
-      }
-    },
-    checkDocumentSize(field, eventOrFile){
-      let file = null
-      if (eventOrFile instanceof Blob) {
-        file = eventOrFile
-      } else if (eventOrFile?.target?.files?.[0]) {
-        file = eventOrFile.target.files[0]
-      } else if (this.documentos[field] instanceof Blob) {
-        file = this.documentos[field]
-      }
-      if(file && file.size > this.maxFileSize){
-        this.docErrors[field] = 'Tu archivo pesa '+ (file.size/1024/1024).toFixed(2) + 'MB, supera el límite (' + (this.maxFileSize/1024/1024) + 'MB).';
-      }else{
-        this.docErrors[field] = null;
-      }
+    // `archivo` llega del evento del input; al enviar se valida el que ya está guardado en `documentos`.
+    validarDocumento(campo, archivo = this.documentos[campo]){
+      this.docErrors[campo] = mensajeArchivoInvalido(archivo);
     },
     async onSubmitForm(){
       this.$v.$touch();
       if(!this.isEdit){
-        this.touchDoc('certificadoDefuncion');
-        this.touchDoc('comprobantePagoTasa');
+        this.validarDocumento('certificadoDefuncion');
+        this.validarDocumento('comprobantePagoTasa');
       }
       this.intentoEnvio = true;
       if(this.enviando) return;
@@ -573,7 +548,6 @@ export default{
             fechaDefuncion: this.obito.fechaDefuncion,
           },
           tipoSepultura: this.tipoSepultura,
-          precioAplicado: this.precioAplicado,
           condicionPago: this.exentoPagoTasa ? 'EXENTO' : 'PAGO',
         };
 

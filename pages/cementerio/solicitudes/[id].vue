@@ -27,6 +27,13 @@
           <PeriodSummary class="mt-4" :periodo="periodo" />
         </b-card>
 
+        <b-alert v-if="periodo.estado === 'RECHAZADO'" :model-value="true" variant="warning">
+          El período fue devuelto. La funeraria tiene que corregir los comprobantes rechazados y volver a enviarlo.
+        </b-alert>
+        <b-alert v-else-if="enRevision && corregidos" :model-value="true" variant="info">
+          La funeraria reenvió la declaración. {{ corregidos === 1 ? 'Hay 1 comprobante corregido' : `Hay ${corregidos} comprobantes corregidos` }} para revisar.
+        </b-alert>
+
         <b-card class="shadow-card mb-4">
           <h3 class="text-success mb-3">Comprobante mensual</h3>
           <b-row align-v="start">
@@ -49,16 +56,17 @@
                 </div>
               </template>
               <span v-else class="text-danger">No se recibió un comprobante mensual.</span>
+              <MotivoRechazo class="mt-2" :motivo="periodo.observacionPagoMensual" :rechazos="periodo.rechazosPagoMensual" />
             </b-col>
             <b-col md="5" class="d-flex align-items-center flex-wrap gap-2 justify-content-md-end mt-3 mt-md-0">
-              <b-badge :variant="statusVariant(periodo.estadoRevisionPagoMensual)" class="estado-badge">
-                {{ estadoLabel(periodo.estadoRevisionPagoMensual || 'PENDIENTE') }}
+              <b-badge :variant="statusVariant(estadoMensual)" class="estado-badge">
+                {{ estadoLabel(estadoMensual) }}
               </b-badge>
-              <b-button size="sm" :variant="approveVariant(periodo.estadoRevisionPagoMensual)" title="Aprobar comprobante mensual" aria-label="Aprobar comprobante mensual" :disabled="procesando || periodo.estadoRevisionPagoMensual === 'APROBADO'" @click="revisarMensual('APROBADO')">
+              <b-button v-if="enRevision" size="sm" :variant="approveVariant(periodo.estadoRevisionPagoMensual)" title="Aprobar comprobante mensual" aria-label="Aprobar comprobante mensual" :disabled="procesando || periodo.estadoRevisionPagoMensual === 'APROBADO'" @click="revisarMensual('APROBADO')">
                 <i class="bi bi-check-lg me-1"></i>Aprobar
               </b-button>
-              <b-button size="sm" :variant="rejectVariant(periodo.estadoRevisionPagoMensual)" title="Rechazar comprobante mensual" aria-label="Rechazar comprobante mensual" :disabled="procesando || periodo.estadoRevisionPagoMensual === 'RECHAZADO'" @click="revisarMensual('RECHAZADO')">
-                <i class="bi bi-x-lg me-1"></i>Rechazar
+              <b-button v-if="enRevision" size="sm" :variant="rejectVariant(periodo.estadoRevisionPagoMensual)" :disabled="procesando" @click="abrirRechazo(null)">
+                <i class="bi bi-x-lg me-1"></i>{{ rejectLabel(periodo.estadoRevisionPagoMensual) }}
               </b-button>
             </b-col>
           </b-row>
@@ -101,20 +109,21 @@
               <span v-else class="text-danger">Sin archivo</span>
             </template>
             <template #cell(estadoRevisionPago)="row">
-              <b-badge :variant="statusVariant(row.item.estadoRevisionPago || 'PENDIENTE')" class="estado-badge">
-                {{ estadoLabel(row.item.estadoRevisionPago || 'PENDIENTE') }}
+              <b-badge :variant="statusVariant(estadoIndividual(row.item))" class="estado-badge">
+                {{ estadoLabel(estadoIndividual(row.item)) }}
               </b-badge>
+              <MotivoRechazo class="mt-1" :motivo="row.item.observacionRevisionPago" :rechazos="row.item.rechazosPago" />
             </template>
             <template #cell(acciones)="row">
               <div class="acciones-fila">
                 <b-button size="sm" variant="outline-secondary" title="Ver detalle" aria-label="Ver detalle" :disabled="procesando" @click="abrirDetalle(row.item)">
                   <i class="bi bi-eye"></i><span class="d-md-none ms-1">Detalle</span>
                 </b-button>
-                <b-button size="sm" :variant="approveVariant(row.item.estadoRevisionPago)" title="Aprobar comprobante" aria-label="Aprobar comprobante" :disabled="procesando || row.item.estadoRevisionPago === 'APROBADO'" @click="revisarIndividual(row.item, 'APROBADO')">
+                <b-button v-if="enRevision" size="sm" :variant="approveVariant(row.item.estadoRevisionPago)" title="Aprobar comprobante" aria-label="Aprobar comprobante" :disabled="procesando || row.item.estadoRevisionPago === 'APROBADO'" @click="revisarIndividual(row.item, 'APROBADO')">
                   <i class="bi bi-check-lg"></i><span class="d-md-none ms-1">Aprobar</span>
                 </b-button>
-                <b-button size="sm" :variant="rejectVariant(row.item.estadoRevisionPago)" title="Rechazar comprobante" aria-label="Rechazar comprobante" :disabled="procesando || row.item.estadoRevisionPago === 'RECHAZADO'" @click="revisarIndividual(row.item, 'RECHAZADO')">
-                  <i class="bi bi-x-lg"></i><span class="d-md-none ms-1">Rechazar</span>
+                <b-button v-if="enRevision" size="sm" :variant="rejectVariant(row.item.estadoRevisionPago)" :title="rejectLabel(row.item.estadoRevisionPago)" :aria-label="rejectLabel(row.item.estadoRevisionPago)" :disabled="procesando" @click="abrirRechazo(row.item)">
+                  <i class="bi bi-x-lg"></i><span class="d-md-none ms-1">{{ rejectLabel(row.item.estadoRevisionPago) }}</span>
                 </b-button>
               </div>
             </template>
@@ -122,23 +131,46 @@
           <ListPagination v-model="currentPage" :total-rows="fallecidosFiltrados.length" :per-page="perPage" />
         </b-card>
 
-        <b-alert v-if="!puedeAprobar" :model-value="true" variant="info">
+        <b-alert v-if="enRevision && !puedeAprobar" :model-value="true" variant="info">
           Para aprobar el período deben estar aprobados todos los comprobantes individuales y el comprobante mensual.
+          Para devolverlo a la funeraria, rechazá al menos un comprobante.
         </b-alert>
         <div class="btn-container mb-4">
           <NuxtLink to="/cementerio/solicitudes">
             <b-button variant="secondary">Volver</b-button>
           </NuxtLink>
-          <b-button variant="success" title="Aprobar período" aria-label="Aprobar período" :disabled="!puedeAprobar || procesando" @click="resolver('APROBADO')">
+          <b-button v-if="enRevision" variant="success" title="Aprobar período" aria-label="Aprobar período" :disabled="!puedeAprobar || procesando" @click="resolver('APROBADO')">
             <i class="bi bi-check-lg me-1"></i>Aprobar período
           </b-button>
-          <b-button variant="danger" title="Rechazar período" aria-label="Rechazar período" :disabled="procesando" @click="resolver('RECHAZADO')">
-            <i class="bi bi-x-lg me-1"></i>Rechazar período
+          <b-button v-if="enRevision" variant="danger" :disabled="!rechazados.length || procesando" @click="showDevolucion = true">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Devolver a la funeraria
           </b-button>
         </div>
       </template>
     </b-container>
     <DeceasedDetailModal v-model="showDetalle" :fallecido="fallecidoDetalle" />
+    <RechazoModal
+      v-model="showRechazo"
+      :comprobante="comprobanteARechazar"
+      :motivo-actual="motivoARechazar"
+      :enviando="procesando"
+      @confirmar="confirmarRechazo"
+    />
+    <b-modal v-model="showDevolucion" title="¿Devolver el período para corregir?" title-class="text-light" header-bg-variant="danger" centered scrollable hide-footer>
+      <p>La funeraria va a poder reemplazar {{ rechazados.length === 1 ? 'este comprobante' : `estos ${rechazados.length} comprobantes` }}:</p>
+      <ul>
+        <li v-for="item in rechazados" :key="item.key"><strong>{{ item.titulo }}:</strong> {{ item.motivo || 'falta el motivo' }}</li>
+      </ul>
+      <p v-if="sinRevisar" class="text-danger">
+        {{ sinRevisar === 1 ? 'Queda 1 comprobante sin revisar.' : `Quedan ${sinRevisar} comprobantes sin revisar.` }}
+        Conviene terminar la revisión antes, así la funeraria corrige todo de una vez.
+      </p>
+      <p class="text-muted mb-0">Lo que no está rechazado queda como está.</p>
+      <div class="btn-container mt-4">
+        <b-button variant="secondary" :disabled="procesando" @click="showDevolucion = false">Cancelar</b-button>
+        <b-button variant="danger" :disabled="procesando" @click="devolver">Devolver a la funeraria</b-button>
+      </div>
+    </b-modal>
   </div>
 </template>
 
@@ -154,10 +186,12 @@ import PeriodSummary from '~/components/cementerio/PeriodSummary.vue'
 import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeceasedDetailModal from '~/components/cementerio/DeceasedDetailModal.vue'
-import { CAMPOS_FUNERARIA, camposApilables, formatCurrency, formatPeriodLabel, getErrorMessage, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
+import RechazoModal from '~/components/cementerio/RechazoModal.vue'
+import MotivoRechazo from '~/components/cementerio/MotivoRechazo.vue'
+import { CAMPOS_FUNERARIA, camposApilables, getReviewStatus, formatCurrency, formatPeriodLabel, getErrorMessage, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
 
 export default {
-  components: { PeriodSummary, LoadingOverlay, ListPagination, DeceasedDetailModal },
+  components: { PeriodSummary, LoadingOverlay, ListPagination, DeceasedDetailModal, RechazoModal, MotivoRechazo },
   setup() {
     const { showToast } = useProjectToast()
     return { showToast }
@@ -174,6 +208,9 @@ export default {
     perPage: 10,
     showDetalle: false,
     fallecidoDetalle: null,
+    showRechazo: false,
+    fallecidoRechazo: null, // null: se rechaza el comprobante mensual
+    showDevolucion: false,
     camposFuneraria: CAMPOS_FUNERARIA,
     fields: [
       { key: 'fallecido', label: 'Fallecido' },
@@ -196,6 +233,40 @@ export default {
     funerariaNombre() {
       return this.funeraria.nombre || 'Funeraria'
     },
+    enRevision() {
+      return Boolean(this.periodo) && this.periodo.estado === 'EN_PROCESO'
+    },
+    estadoMensual() {
+      return this.periodo ? getReviewStatus(this.periodo.estadoRevisionPagoMensual, this.periodo.rechazosPagoMensual) : ''
+    },
+    estadosRevision() {
+      return this.periodo ? [...(this.periodo.fallecidos || []).map(this.estadoIndividual), this.estadoMensual] : []
+    },
+    corregidos() {
+      return this.estadosRevision.filter(estado => estado === 'CORREGIDO').length
+    },
+    sinRevisar() {
+      return this.estadosRevision.filter(estado => ['PENDIENTE', 'CORREGIDO'].includes(estado)).length
+    },
+    rechazados() {
+      if (!this.periodo) return []
+      const items = (this.periodo.fallecidos || [])
+        .filter(item => item.estadoRevisionPago === 'RECHAZADO')
+        .map(item => ({ key: item.id || item._id, titulo: this.nombreFallecido(item), motivo: item.observacionRevisionPago }))
+      if (this.periodo.estadoRevisionPagoMensual === 'RECHAZADO') {
+        items.push({ key: 'mensual', titulo: 'Comprobante mensual', motivo: this.periodo.observacionPagoMensual })
+      }
+      return items
+    },
+    comprobanteARechazar() {
+      return this.fallecidoRechazo ? `comprobante de ${this.nombreFallecido(this.fallecidoRechazo)}` : 'comprobante mensual'
+    },
+    motivoARechazar() {
+      const motivo = this.fallecidoRechazo
+        ? this.fallecidoRechazo.observacionRevisionPago
+        : this.periodo && this.periodo.observacionPagoMensual
+      return motivo || ''
+    },
     puedeAprobar() {
       if (!this.periodo || this.periodo.estadoRevisionPagoMensual !== 'APROBADO') return false
       return (this.periodo.fallecidos || []).every(item => item.estadoRevisionPago === 'APROBADO')
@@ -207,7 +278,7 @@ export default {
         const searchable = [obito.nombre, obito.apellido, obito.numeroDocumento].filter(Boolean).join(' ').toLowerCase()
         return (!term || searchable.includes(term))
           && (!this.condicion || item.condicionPago === this.condicion)
-          && (!this.estadoRevision || (item.estadoRevisionPago || 'PENDIENTE') === this.estadoRevision)
+          && (!this.estadoRevision || this.estadoIndividual(item) === this.estadoRevision)
       })
     },
     fallecidosPaginados() {
@@ -225,6 +296,7 @@ export default {
       return [
         { value: '', text: 'Todos' },
         { value: 'PENDIENTE', text: 'Pendientes' },
+        { value: 'CORREGIDO', text: 'Corregidos' },
         { value: 'APROBADO', text: 'Aprobados' },
         { value: 'RECHAZADO', text: 'Rechazados' },
       ]
@@ -273,6 +345,12 @@ export default {
       this.showToast(message, { variant })
     },
     estadoLabel: getStatusLabel,
+    estadoIndividual(item) {
+      return getReviewStatus(item.estadoRevisionPago, item.rechazosPago)
+    },
+    rejectLabel(estado) {
+      return estado === 'RECHAZADO' ? 'Editar motivo' : 'Rechazar'
+    },
     approveVariant(estado) {
       return (estado || 'PENDIENTE') === 'APROBADO' ? 'success' : 'outline-success'
     },
@@ -296,47 +374,65 @@ export default {
       this.fallecidoDetalle = item
       this.showDetalle = true
     },
-    async revisarIndividual(item, estado) {
-      await this.runAction(
+    abrirRechazo(item) {
+      this.fallecidoRechazo = item
+      this.showRechazo = true
+    },
+    async confirmarRechazo(motivo) {
+      const guardado = this.fallecidoRechazo
+        ? await this.revisarIndividual(this.fallecidoRechazo, 'RECHAZADO', motivo)
+        : await this.revisarMensual('RECHAZADO', motivo)
+      if (guardado) this.showRechazo = false
+    },
+    async devolver() {
+      if (await this.resolver('RECHAZADO')) this.showDevolucion = false
+    },
+    async revisarIndividual(item, estado, observacion) {
+      return this.runAction(
         `Guardando la revisión del comprobante de ${this.nombreFallecido(item)}...`,
         'La revisión individual fue guardada.',
         () => useCementerioStore().revisarPago({
           periodoId: this.periodo.id || this.periodo._id,
           fallecidoId: item.id || item._id,
           estado,
+          observacion,
         }),
       )
     },
-    async revisarMensual(estado) {
-      await this.runAction(
+    async revisarMensual(estado, observacion) {
+      return this.runAction(
         'Guardando la revisión del comprobante mensual...',
         'La revisión del comprobante mensual fue guardada.',
         () => useCementerioStore().revisarPagoMensual({
           periodoId: this.periodo.id || this.periodo._id,
           estado,
+          observacion,
         }),
       )
     },
     async resolver(estado) {
-      await this.runAction(
-        estado === 'APROBADO' ? 'Aprobando el período...' : 'Rechazando el período...',
-        estado === 'APROBADO' ? 'El período fue aprobado.' : 'El período fue rechazado.',
+      return this.runAction(
+        estado === 'APROBADO' ? 'Aprobando el período...' : 'Devolviendo el período...',
+        estado === 'APROBADO' ? 'El período fue aprobado.' : 'El período fue devuelto a la funeraria.',
         () => useCementerioStore().resolverPeriodo({
           id: this.periodo.id || this.periodo._id,
           estado,
         }),
       )
     },
+    // Devuelve si la acción se pudo completar.
     async runAction(message, successMessage, action) {
-      if (this.procesando) return
+      if (this.procesando) return false
       this.procesando = true
       this.mensajeEspera = message
       try {
         await action()
         this.notify(successMessage)
         await this.cargar()
+        return true
       } catch (error) {
         this.notify(getErrorMessage(error, 'No se pudo completar la acción.'), 'danger')
+        return false
       } finally {
         this.procesando = false
       }

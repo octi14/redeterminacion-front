@@ -17,7 +17,9 @@ export const useUserStore = defineStore('user', {
 
   actions: {
     /** Solo actualiza el estado en memoria, sin tocar la cookie. Usado al hidratar. */
-    hydrate({ id, username, token, admin, roles = [], permissions = [], accessSource = 'legacy' } = {}) {
+    hydrate(session) {
+      // `session` puede ser null (cierre de sesión): un valor por defecto en el parámetro solo cubriría undefined.
+      const { id, username, token, admin, roles = [], permissions = [], accessSource = 'legacy' } = session || {}
       this.id = id ?? null
       this.username = username ?? null
       this.token = token ?? null

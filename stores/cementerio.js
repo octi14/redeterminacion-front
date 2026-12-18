@@ -101,6 +101,18 @@ export const useCementerioStore = defineStore('cementerio', {
       return await CementerioService.revisarPagoMensual(useApi(), { periodoId, estado, observacion })
     },
 
+    async corregirPago({ periodoId, fallecidoId, comprobante }) {
+      return await CementerioService.corregirPago(useApi(), { periodoId, fallecidoId, comprobante })
+    },
+
+    async corregirPagoMensual({ periodoId, comprobante }) {
+      return await CementerioService.corregirPagoMensual(useApi(), { periodoId, comprobante })
+    },
+
+    async reenviarPeriodo({ periodoId }) {
+      return await CementerioService.reenviarPeriodo(useApi(), { periodoId })
+    },
+
     async resolverPeriodo({ id, estado, observacion }) {
       const periodo = await CementerioService.resolverPeriodo(useApi(), { id, estado, observacion })
       this.setPeriodo(periodo)

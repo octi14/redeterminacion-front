@@ -44,7 +44,7 @@
 
     <h6 class="section-title">Fallecido</h6>
     <b-row>
-      <b-col md="6" class="mb-2">
+      <b-col md="4" class="mb-2">
         <b-form-group label="Apellido *" :label-for="`${uid}-apellido`">
           <b-form-input
             :id="`${uid}-apellido`"
@@ -55,7 +55,7 @@
           />
         </b-form-group>
       </b-col>
-      <b-col md="6" class="mb-2">
+      <b-col md="4" class="mb-2">
         <b-form-group label="Nombre *" :label-for="`${uid}-nombre`">
           <b-form-input
             :id="`${uid}-nombre`"
@@ -63,6 +63,28 @@
             :disabled="disabled"
             maxlength="120"
             @update:model-value="set('fallecido.nombre', $event)"
+          />
+        </b-form-group>
+      </b-col>
+      <b-col md="2" class="mb-2">
+        <b-form-group label="Tipo de documento" :label-for="`${uid}-tipo-documento`">
+          <b-form-select
+            :id="`${uid}-tipo-documento`"
+            :model-value="modelValue.fallecido.tipoDocumento"
+            :options="tipoDocumentoOptions"
+            :disabled="disabled"
+            @update:model-value="set('fallecido.tipoDocumento', $event)"
+          />
+        </b-form-group>
+      </b-col>
+      <b-col md="2" class="mb-2">
+        <b-form-group label="Nro de documento" :label-for="`${uid}-numero-documento`">
+          <b-form-input
+            :id="`${uid}-numero-documento`"
+            :model-value="modelValue.fallecido.numeroDocumento"
+            :disabled="disabled"
+            maxlength="30"
+            @update:model-value="set('fallecido.numeroDocumento', $event)"
           />
         </b-form-group>
       </b-col>
@@ -199,7 +221,7 @@
 </template>
 
 <script>
-import { ESTADOS_CIVILES } from '~/config/cementerioLibro'
+import { ESTADOS_CIVILES, TIPOS_DOCUMENTO_FALLECIDO } from '~/config/cementerioLibro'
 
 let secuencia = 0
 
@@ -216,6 +238,7 @@ export default {
     return {
       uid: `obito-${secuencia}`,
       estadoCivilOptions: [{ value: '', text: 'Sin dato' }, ...ESTADOS_CIVILES],
+      tipoDocumentoOptions: [{ value: '', text: 'Sin dato' }, ...TIPOS_DOCUMENTO_FALLECIDO],
       // Último valor emitido (ver UbicacionFields): evita perder cambios seguidos.
       ultimo: this.modelValue,
     }

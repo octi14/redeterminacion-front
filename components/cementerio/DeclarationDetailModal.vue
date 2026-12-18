@@ -28,10 +28,11 @@
             <strong>Comprobante mensual:</strong>
             <FilePreview v-if="comprobanteMensualUrl" :url="comprobanteMensualUrl" title="Comprobante de pago mensual" />
             <span v-else class="text-muted">Sin archivo</span>
+            <div v-if="periodo.observacionPagoMensual" class="text-danger">Motivo del rechazo: {{ periodo.observacionPagoMensual }}</div>
           </b-col>
           <b-col cols="auto">
-            <b-badge :variant="statusVariant(periodo.estadoRevisionPagoMensual || 'PENDIENTE')" class="estado-badge">
-              {{ estadoLabel(periodo.estadoRevisionPagoMensual || 'PENDIENTE') }}
+            <b-badge :variant="statusVariant(estadoMensual)" class="estado-badge">
+              {{ estadoLabel(estadoMensual) }}
             </b-badge>
           </b-col>
         </b-row>
@@ -47,8 +48,8 @@
           <span v-else>{{ moneda(row.item.precioAplicado) }}</span>
         </template>
         <template #cell(estadoRevisionPago)="row">
-          <b-badge :variant="statusVariant(row.item.estadoRevisionPago || 'PENDIENTE')" class="estado-badge">
-            {{ estadoLabel(row.item.estadoRevisionPago || 'PENDIENTE') }}
+          <b-badge :variant="statusVariant(estadoIndividual(row.item))" class="estado-badge">
+            {{ estadoLabel(estadoIndividual(row.item)) }}
           </b-badge>
         </template>
         <template #cell(comprobante)="row">
@@ -79,7 +80,7 @@
 
 <script>
 import { TIPOS_SEPULTURA } from '~/config/cementerio'
-import { camposApilables, formatCurrency, formatPeriodLabel, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
+import { camposApilables, getReviewStatus, formatCurrency, formatPeriodLabel, getStatusLabel, getStatusVariant } from '~/utils/cementerio'
 import PeriodSummary from '~/components/cementerio/PeriodSummary.vue'
 import ListPagination from '~/components/cementerio/ListPagination.vue'
 import DeceasedDetailModal from '~/components/cementerio/DeceasedDetailModal.vue'
@@ -125,6 +126,9 @@ export default {
     funerariaNombre() {
       return [this.funeraria.nombre, this.funeraria.cuit].filter(Boolean).join(' - ') || 'Funeraria'
     },
+    estadoMensual() {
+      return this.periodo ? getReviewStatus(this.periodo.estadoRevisionPagoMensual, this.periodo.rechazosPagoMensual) : ''
+    },
     comprobanteMensualUrl() {
       return this.periodo && this.periodo.comprobantePagoMensual && this.periodo.comprobantePagoMensual.url
     },
@@ -152,6 +156,9 @@ export default {
       return value ? new Date(value).toLocaleDateString('es-AR') : '-'
     },
     estadoLabel: getStatusLabel,
+    estadoIndividual(item) {
+      return getReviewStatus(item.estadoRevisionPago, item.rechazosPago)
+    },
     nombreFallecido(item) {
       return [item.obito && item.obito.apellido, item.obito && item.obito.nombre].filter(Boolean).join(', ')
     },

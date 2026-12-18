@@ -9,12 +9,13 @@
     scrollable
     no-close-on-backdrop
     @update:model-value="$emit('update:modelValue', $event)"
+    @shown="irArriba"
   >
     <div ref="alertas">
       <b-alert v-if="error" :model-value="true" variant="danger">{{ error }}</b-alert>
 
       <b-alert v-if="candidatos.length" :model-value="true" variant="warning">
-        <strong>Ya hay óbitos con un apellido y nombre parecidos.</strong>
+        <strong>Ya hay óbitos con el mismo documento o con un apellido y nombre parecidos.</strong>
         Revisá que no sea la misma persona antes de continuar:
         <ul class="mb-2 mt-2">
           <li v-for="candidato in candidatos" :key="candidato.id">
@@ -26,6 +27,20 @@
         </b-button>
       </b-alert>
     </div>
+
+    <!-- Inhumación: datos que ya cargó la funeraria -->
+    <section v-if="esInhumacion" class="mb-4">
+      <h5 class="text-success">Declaración de la funeraria</h5>
+      <DeclaracionSelector v-if="!declaracion" @seleccionar="seleccionarDeclaracion" />
+      <div v-else class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <b-alert :model-value="true" variant="info" class="mb-0 flex-grow-1">
+          <strong>{{ nombreCompleto(declaracion.fallecido) }}</strong>, declarado por {{ declaracion.funeraria }}
+          para {{ nombreSepultura(declaracion.tipoSepultura) }}.
+          Revisá los datos completados y agregá los que faltan.
+        </b-alert>
+        <b-button size="sm" variant="outline-secondary" :disabled="enviando" @click="quitarDeclaracion">Quitar</b-button>
+      </div>
+    </section>
 
     <!-- Elección del óbito (traslado, exhumación y observación) -->
     <section v-if="!esInhumacion" class="mb-4">
@@ -115,6 +130,10 @@
           </b-col>
         </b-row>
       </section>
+
+      <section v-if="tipo === 'OBSERVACION'" class="mt-3">
+        <ModificarEspacios v-model="form.modificaciones" :espacios="espacios" :mostrar-error="mostrarErrorEspacios" :disabled="enviando" />
+      </section>
     </template>
 
     <template #footer>
@@ -130,12 +149,14 @@
 </template>
 
 <script>
+import DeclaracionSelector from '~/components/cementerio/libro/DeclaracionSelector.vue'
+import ModificarEspacios from '~/components/cementerio/libro/ModificarEspacios.vue'
 import ObitoFields from '~/components/cementerio/libro/ObitoFields.vue'
 import ObitoSelector from '~/components/cementerio/libro/ObitoSelector.vue'
 import UbicacionFields from '~/components/cementerio/libro/UbicacionFields.vue'
 import { ESTADOS_OBITO } from '~/config/cementerioLibro'
 import { getErrorMessage } from '~/utils/cementerio'
-import { emptyObito, emptyUbicacion, nombreCompleto, obitoToForm, ubicacionToForm } from '~/utils/cementerioLibro'
+import { declaracionToObito, emptyObito, emptyUbicacion, modificacionCompleta, modificacionesToPayload, nombreCompleto, nombreSepultura, obitoToForm, ubicacionToForm } from '~/utils/cementerioLibro'
 
 const TITULOS = {
   INHUMACION: 'Registrar inhumación',
@@ -152,10 +173,11 @@ const formVacio = () => ({
   destinoTipo: 'interno',
   destinoExterno: '',
   observaciones: '',
+  modificaciones: [], // espacios que se suman o restan a mano (solo observación)
 })
 
 export default {
-  components: { ObitoFields, ObitoSelector, UbicacionFields },
+  components: { DeclaracionSelector, ModificarEspacios, ObitoFields, ObitoSelector, UbicacionFields },
   emits: ['update:modelValue', 'registrado'],
   props: {
     modelValue: { type: Boolean, default: false },
@@ -169,9 +191,11 @@ export default {
   data: () => ({
     modo: 'buscar', // buscar | registrado | nuevo
     obitoSeleccionado: null,
+    declaracion: null, // fallecido declarado por la funeraria que se está inhumando
     form: formVacio(),
     sugerenciaNumeroOrden: null,
     espacios: null,
+    mostrarErrorEspacios: false,
     enviando: false,
     error: '',
     candidatos: [],
@@ -240,7 +264,13 @@ export default {
     },
   },
   methods: {
+    // El modal conserva el desplazamiento de la vez anterior; al reabrirlo tiene que empezar desde arriba.
+    irArriba() {
+      const cuerpo = this.$refs.alertas && this.$refs.alertas.closest('.modal-body')
+      if (cuerpo) cuerpo.scrollTop = 0
+    },
     nombreCompleto,
+    nombreSepultura,
     estadoInfo(estado) {
       return ESTADOS_OBITO[estado] || { text: estado, variant: 'secondary' }
     },
@@ -249,8 +279,10 @@ export default {
       this.candidatos = []
       this.form = formVacio()
       this.obitoSeleccionado = null
+      this.declaracion = null
       this.sugerenciaNumeroOrden = null
       this.espacios = null
+      this.mostrarErrorEspacios = false
       this.cargarEspacios()
 
       if (this.esInhumacion) {
@@ -280,6 +312,27 @@ export default {
       this.form.obito = obitoToForm(obito)
       this.form.ubicacionDesde = ubicacionToForm(obito.ubicacionActual)
     },
+    // Escribe en el formulario solo los campos que trae la declaración; el resto queda como estaba.
+    completarDesdeDeclaracion(datos, tipoSepultura) {
+      const { obito } = this.form
+      this.form.obito = {
+        ...obito,
+        fallecido: { ...obito.fallecido, ...datos.fallecido },
+        fallecimiento: { ...obito.fallecimiento, ...datos.fallecimiento },
+        familiarResponsable: { ...obito.familiarResponsable, ...datos.familiarResponsable },
+      }
+      this.form.ubicacionHacia = { ...this.form.ubicacionHacia, tipo: tipoSepultura }
+      this.error = ''
+      this.candidatos = []
+    },
+    seleccionarDeclaracion(declaracion) {
+      this.declaracion = declaracion
+      this.completarDesdeDeclaracion(declaracionToObito(declaracion), declaracion.tipoSepultura)
+    },
+    quitarDeclaracion() {
+      this.declaracion = null
+      this.completarDesdeDeclaracion(declaracionToObito({ fallecido: {} }), '')
+    },
     marcarNoRegistrado() {
       this.obitoSeleccionado = null
       this.modo = 'nuevo'
@@ -302,6 +355,7 @@ export default {
       if (this.esInhumacion) {
         payload.obito = f.obito
         payload.ubicacionHacia = f.ubicacionHacia
+        if (this.declaracion) payload.declaracionId = this.declaracion._id
       } else {
         if (this.modo === 'registrado') {
           payload.obitoId = this.obitoSeleccionado._id
@@ -314,11 +368,14 @@ export default {
           else payload.destinoExterno = f.destinoExterno
         }
       }
+      if (this.tipo === 'OBSERVACION') payload.modificacionesEspacios = modificacionesToPayload(f.modificaciones)
       if (confirmarPosibleDuplicado) payload.confirmarPosibleDuplicado = true
       return payload
     },
     async enviar(confirmarPosibleDuplicado = false) {
       if (this.enviando) return
+      this.mostrarErrorEspacios = !this.form.modificaciones.every(modificacionCompleta)
+      if (this.mostrarErrorEspacios) return
       this.enviando = true
       this.error = ''
       this.candidatos = []

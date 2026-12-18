@@ -71,6 +71,15 @@ export default {
   resolverPeriodo: async (axios, { id, estado, observacion }) => {
     return unwrapData(await axios.$put(`/cementerio/periodos/${id}/resolver`, { estado, observacion }));
   },
+  corregirPago: async (axios, { periodoId, fallecidoId, comprobante }) => {
+    return await axios.$put(`/cementerio/periodos/${periodoId}/fallecidos/${fallecidoId}/comprobante`, { comprobante });
+  },
+  corregirPagoMensual: async (axios, { periodoId, comprobante }) => {
+    return await axios.$put(`/cementerio/periodos/${periodoId}/comprobante-mensual`, { comprobante });
+  },
+  reenviarPeriodo: async (axios, { periodoId }) => {
+    return unwrapData(await axios.$post(`/cementerio/periodos/${periodoId}/reenviar`));
+  },
 }
 
 

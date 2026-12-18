@@ -4,7 +4,7 @@
       <b-form-input
         id="obito-selector-busqueda"
         v-model="busqueda"
-        placeholder="Apellido, nombre, Nº de orden o foja"
+        placeholder="Apellido, nombre, documento o Nº de orden"
         autocomplete="off"
         @update:model-value="programarBusqueda"
       />

@@ -34,10 +34,9 @@
       </p>
 
       <button
-        type="button"
+        type="submit"
         class="btn btn-lg login-field mb-6 mx-auto login-submit-btn"
         :disabled="loggingIn"
-        @click="onSubmitLoginForm"
       >
         <b>{{ loggingIn ? 'Ingresando...' : 'Acceder' }}</b>
       </button>

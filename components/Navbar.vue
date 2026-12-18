@@ -109,7 +109,7 @@
           <b-dropdown-divider />
           <b-dropdown-item @click="onUserLogout">
             <i class="bi bi-box-arrow-right app-user-menu__icon" aria-hidden="true" />
-            Cerrar sesion
+            Cerrar sesión
           </b-dropdown-item>
         </b-nav-item-dropdown>
         <b-nav-item v-else to="/login">

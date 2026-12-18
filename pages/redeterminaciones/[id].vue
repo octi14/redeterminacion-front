@@ -148,6 +148,14 @@
   </div>
 </template>
 
+<script setup>
+definePageMeta({
+  middleware: ['authenticated', 'require-admin'],
+  adminRoles: ['hacienda', 'master'],
+  permissions: ['hacienda.obras.update'],
+})
+</script>
+
 <script>
 
 export default {

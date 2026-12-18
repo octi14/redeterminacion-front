@@ -52,8 +52,13 @@ export default {
   // },
   getSingle: async (axios, { nroTramite }) => {
     const turnoResponse = await axios.$get(`/turnos/nroTramite/${nroTramite}`)
-    if(turnoResponse.data.length > 0){
-      return formatTurno(turnoResponse.data[0])
+    const turnos = turnoResponse.data || []
+    if(turnos.length > 0){
+      // Un trámite puede tener un turno cancelado y otro nuevo: vale el más reciente que no esté cancelado.
+      const vigentes = turnos.filter((turno) => turno.status !== 'Cancelado')
+      const candidatos = vigentes.length > 0 ? vigentes : turnos
+      const masReciente = candidatos.reduce((a, b) => (new Date(b.createdAt) >= new Date(a.createdAt) ? b : a))
+      return formatTurno(masReciente)
     }
   },
   getById: async (axios, { id }) => {

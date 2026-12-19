@@ -96,6 +96,17 @@
           </button>
           <div v-if="puedeGestionarBoletasCompleto" class="storage-option">
             <b-form-checkbox
+              v-model="guardarOriginalHabilitado"
+              switch
+              :disabled="configLoading || !almacenamientoOriginalPermitido"
+              @update:model-value="updateStorageConfig"
+            >
+              Almacenar archivo original al publicar
+            </b-form-checkbox>
+            <small>{{ storageOptionHelpText }}</small>
+          </div>
+          <div v-if="puedeGestionarBoletasCompleto" class="storage-option">
+            <b-form-checkbox
               v-model="tasaAutomotorPublicaHabilitada"
               switch
               :disabled="configLoading"
@@ -105,7 +116,7 @@
             </b-form-checkbox>
             <small>
               <b-spinner v-if="configLoading" small class="mr-1"></b-spinner>
-              {{ configLoading ? 'Guardando configuración...' : 'Controla el botón en Tasas y el acceso público a la página de descarga.' }}
+              {{ configLoading ? 'Guardando configuración...' : 'Controla la descarga pública de tasa automotor. La de tasa urbana tiene su propio interruptor.' }}
             </small>
           </div>
         </div>
@@ -666,6 +677,7 @@ export default {
       processingMessage: 'Subiendo el archivo...',
       analysisResult: null,
       guardarOriginalHabilitado: false,
+      almacenamientoOriginalPermitido: false,
       tasaAutomotorPublicaHabilitada: true,
       configLoading: false,
       serverConflictPeriods: [],
@@ -720,6 +732,12 @@ export default {
     // descargar el archivo original.
     puedeGestionarBoletasCompleto() {
       return this.$can('boletas.admin')
+    },
+    storageOptionHelpText() {
+      if (!this.almacenamientoOriginalPermitido) {
+        return 'El almacenamiento de originales está deshabilitado desde Configuraciones generales.'
+      }
+      return 'Desactivado por defecto para no ocupar espacio. Activo, cada carga que se publique guarda su XLSX original.'
     },
     analysisIssues() {
       if (!this.analysisResult) return []
@@ -1221,9 +1239,11 @@ export default {
       if (!this.puedeAdministrar) return
       try {
         const response = await this.$axios.get('/tasas/importaciones/configuracion', { headers: this.authHeaders() })
-        this.guardarOriginalHabilitado = response.data.data.guardarArchivoOriginalTasas
+        this.almacenamientoOriginalPermitido = response.data.data.almacenamientoOriginalPermitido === true
+        this.guardarOriginalHabilitado = this.almacenamientoOriginalPermitido && response.data.data.guardarArchivoOriginalTasas === true
         this.tasaAutomotorPublicaHabilitada = response.data.data.tasaAutomotorPublicaHabilitada !== false
       } catch (_) {
+        this.almacenamientoOriginalPermitido = false
         this.guardarOriginalHabilitado = false
         this.tasaAutomotorPublicaHabilitada = true
       }
@@ -1254,10 +1274,10 @@ export default {
           { guardarArchivoOriginalTasas: enabled },
           { headers: this.authHeaders() }
         )
-        this.guardarOriginalHabilitado = response.data.data.value === true
+        this.guardarOriginalHabilitado = response.data.data.guardarArchivoOriginalTasas?.value === true
       } catch (error) {
         this.guardarOriginalHabilitado = !enabled
-        this.showToast('No se pudo actualizar la configuración.', { variant: 'danger', solid: true })
+        this.showToast(error.response?.data?.message || 'No se pudo actualizar la configuración.', { variant: 'danger', solid: true })
       } finally {
         this.configLoading = false
       }

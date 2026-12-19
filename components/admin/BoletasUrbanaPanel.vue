@@ -61,19 +61,41 @@
 
           <div v-if="puedeAdministrarCompleto" class="storage-option">
             <b-form-checkbox
+              v-model="guardarOriginalHabilitado"
+              switch
+              :disabled="configLoading || !almacenamientoOriginalPermitido"
+              @update:model-value="updateStorageConfig"
+            >
+              Almacenar archivo original al importar
+            </b-form-checkbox>
+            <small>{{ storageOptionHelpText }}</small>
+          </div>
+          <div v-if="puedeAdministrarCompleto" class="storage-option">
+            <b-form-checkbox
+              v-model="descargaUrbanaPublica"
+              switch
+              :disabled="configLoading"
+              @update:model-value="updateDescargaConfig"
+            >
+              Mostrar descarga pública de tasa urbana
+            </b-form-checkbox>
+            <small>Controla la descarga pública de tasa urbana. La de tasa automotor tiene su propio interruptor.</small>
+          </div>
+          <div v-if="puedeAdministrarCompleto" class="storage-option">
+            <b-form-checkbox
               v-model="pagoTasaUrbanaPublico"
               switch
               :disabled="configLoading"
               @update:model-value="updatePublicConfig"
             >
-              Mostrar pago de tasa urbana
+              Mostrar pago online de tasas
             </b-form-checkbox>
             <small>
               <b-spinner v-if="configLoading" small class="mr-1"></b-spinner>
               {{
                 configLoading
                   ? 'Guardando configuración...'
-                  : 'Habilita el botón “Pagar tasas” en /tasas, el formulario de pago, el popup de inicio y el botón “Ir a pagar” en descarga automotor.'
+                  : 'Habilita el botón “Pagar tasas” en /tasas, la página de pago, el aviso del inicio y el botón “Ir a pagar” de la descarga.'
               }}
             </small>
           </div>
@@ -556,6 +578,9 @@ export default {
   data() {
     return {
       pagoTasaUrbanaPublico: false,
+      descargaUrbanaPublica: false,
+      guardarOriginalHabilitado: false,
+      almacenamientoOriginalPermitido: false,
       originalDownloadingId: null,
       configLoading: false,
       selectedFile: null,
@@ -608,6 +633,12 @@ export default {
     // Configuración, habilitar/deshabilitar períodos y archivo original: boletas.admin.
     puedeAdministrarCompleto() {
       return this.$can('boletas.admin')
+    },
+    storageOptionHelpText() {
+      if (!this.almacenamientoOriginalPermitido) {
+        return 'El almacenamiento de originales está deshabilitado desde Configuraciones generales.'
+      }
+      return 'Desactivado por defecto para no ocupar espacio. Activo, cada archivo que se importe guarda su XLSX original.'
     },
     periodYears() {
       const grouped = {}
@@ -939,8 +970,62 @@ export default {
         const response = await ProvinciaNetService.getConfiguracion(this.$axios, this.authHeaders())
         const data = response?.data || response
         this.pagoTasaUrbanaPublico = data?.habilitada === true
+        this.almacenamientoOriginalPermitido = data?.almacenamientoOriginalPermitido === true
+        this.guardarOriginalHabilitado = this.almacenamientoOriginalPermitido && data?.guardarArchivoOriginalTasas === true
       } catch (_) {
         this.pagoTasaUrbanaPublico = false
+        this.almacenamientoOriginalPermitido = false
+        this.guardarOriginalHabilitado = false
+      }
+      try {
+        const response = await this.$axios.get('/tasas/urbana/configuracion')
+        this.descargaUrbanaPublica = response.data.data.habilitada === true
+      } catch (_) {
+        this.descargaUrbanaPublica = false
+      } finally {
+        this.configLoading = false
+      }
+    },
+    async updateDescargaConfig(value) {
+      const enabled = value === true
+      this.configLoading = true
+      try {
+        const response = await this.$axios.put(
+          '/tasas/importaciones/configuracion?tipoTasa=URBANA',
+          { tasaPublicaHabilitada: enabled },
+          { headers: this.authHeaders() }
+        )
+        this.descargaUrbanaPublica = response.data.data.tasaPublicaHabilitada?.value === true
+        this.showToast(
+          this.descargaUrbanaPublica
+            ? 'La descarga de tasa urbana quedó visible para el público.'
+            : 'La descarga de tasa urbana quedó oculta para el público.',
+          { variant: 'success', solid: true }
+        )
+      } catch (error) {
+        this.descargaUrbanaPublica = !enabled
+        this.showToast('No se pudo actualizar la visibilidad pública.', { variant: 'danger', solid: true })
+      } finally {
+        this.configLoading = false
+      }
+    },
+    async updateStorageConfig(value) {
+      const enabled = value === true
+      this.configLoading = true
+      try {
+        const response = await ProvinciaNetService.updateConfiguracion(
+          this.$axios,
+          { guardarArchivoOriginalTasas: enabled },
+          this.authHeaders()
+        )
+        const data = response?.data || response
+        this.guardarOriginalHabilitado = data?.guardarArchivoOriginalTasas?.value === true
+      } catch (error) {
+        this.guardarOriginalHabilitado = !enabled
+        this.showToast(
+          error?.response?.data?.message || 'No se pudo actualizar la configuración.',
+          { variant: 'danger', solid: true }
+        )
       } finally {
         this.configLoading = false
       }
@@ -958,8 +1043,8 @@ export default {
         this.pagoTasaUrbanaPublico = data?.pagoTasaUrbanaPublico?.value === true
         this.showToast(
           this.pagoTasaUrbanaPublico
-            ? 'El pago de tasa urbana quedó visible en /tasas.'
-            : 'El pago de tasa urbana quedó oculto para el público.',
+            ? 'El pago online de tasas quedó visible en /tasas.'
+            : 'El pago online de tasas quedó oculto para el público.',
           { variant: 'success', solid: true }
         )
       } catch (error) {

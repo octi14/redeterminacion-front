@@ -2,7 +2,7 @@
   <div class="page main-background">
     <Banner title="Tasas" />
     <MenuItem
-      v-if="mostrarTasaAutomotor"
+      v-if="mostrarDescarga"
       icon="receipt"
       to="/tasas/descargar-boletas"
       title="Descargar boletas"
@@ -37,6 +37,7 @@ export default {
   data() {
     return {
       tasaAutomotorPublicaHabilitada: true,
+      tasaUrbanaPublicaHabilitada: true,
       pagoUrbanaPublico: false,
     }
   },
@@ -44,8 +45,9 @@ export default {
     usuarioInternoBoletas() {
       return this.$can('boletas.manage')
     },
-    mostrarTasaAutomotor() {
-      return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada
+    // La tarjeta se muestra si al menos una de las dos descargas (automotor o urbana) está habilitada.
+    mostrarDescarga() {
+      return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada || this.tasaUrbanaPublicaHabilitada
     },
     usuarioInternoPagoUrbana() {
       return this.$can('boletas.manage')
@@ -56,6 +58,7 @@ export default {
   },
   mounted() {
     this.loadTasaAutomotorConfig()
+    this.loadTasaUrbanaConfig()
     this.loadPagoUrbanaConfig()
   },
   methods: {
@@ -66,6 +69,14 @@ export default {
         this.pagoUrbanaPublico = data?.habilitada === true
       } catch (_) {
         this.pagoUrbanaPublico = false
+      }
+    },
+    async loadTasaUrbanaConfig() {
+      try {
+        const response = await this.$axios.get('/tasas/urbana/configuracion')
+        this.tasaUrbanaPublicaHabilitada = response.data.data.habilitada !== false
+      } catch (_) {
+        this.tasaUrbanaPublicaHabilitada = true
       }
     },
     async loadTasaAutomotorConfig() {

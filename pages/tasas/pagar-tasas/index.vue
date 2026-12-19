@@ -35,6 +35,7 @@
         <b-form
           class="urbana-form"
           :class="{ 'urbana-form--consulta': !(deuda && itemsPagables.length) }"
+          novalidate
           @submit.prevent="iniciarPago"
         >
           <div class="form-section">
@@ -191,18 +192,20 @@
           <div v-if="deuda && itemsPagables.length" ref="pagadorSection" class="form-section pagador-section">
             <h2>Datos del pagador</h2>
             <div class="payer-grid">
-              <b-form-group label="Nombre *" label-for="first_name" class="mb-0">
+              <b-form-group label="Nombre *" label-for="first_name" class="mb-0" :state="estadoPagador('first_name')" :invalid-feedback="payerErrors.first_name">
                 <b-form-input
                   id="first_name"
                   v-model="payer.first_name"
+                  :state="estadoPagador('first_name')"
                   required
                   autocomplete="given-name"
                 />
               </b-form-group>
-              <b-form-group label="Apellido *" label-for="last_name" class="mb-0">
+              <b-form-group label="Apellido *" label-for="last_name" class="mb-0" :state="estadoPagador('last_name')" :invalid-feedback="payerErrors.last_name">
                 <b-form-input
                   id="last_name"
                   v-model="payer.last_name"
+                  :state="estadoPagador('last_name')"
                   required
                   autocomplete="family-name"
                 />
@@ -211,16 +214,19 @@
                 label="Email *"
                 label-for="email"
                 class="mb-0 payer-field--full"
+                :state="estadoPagador('email')"
+                :invalid-feedback="payerErrors.email"
               >
                 <b-form-input
                   id="email"
                   v-model="payer.email"
+                  :state="estadoPagador('email')"
                   type="email"
                   required
                   autocomplete="email"
                 />
               </b-form-group>
-              <b-form-group label="Tipo de documento *" label-for="document_type" class="mb-0">
+              <b-form-group label="Tipo de documento *" label-for="document_type" class="mb-0" :state="estadoPagador('document_type')" :invalid-feedback="payerErrors.document_type">
                 <b-form-select
                   id="document_type"
                   v-model="payer.document_type"
@@ -228,17 +234,18 @@
                   required
                 />
               </b-form-group>
-              <b-form-group label="Número de documento *" label-for="document_number" class="mb-0">
+              <b-form-group label="Número de documento *" label-for="document_number" class="mb-0" :state="estadoPagador('document_number')" :invalid-feedback="payerErrors.document_number">
                 <b-form-input
                   id="document_number"
                   v-model="payer.document_number"
+                  :state="estadoPagador('document_number')"
                   :maxlength="payer.document_type === '1' ? 8 : 20"
                   required
                   inputmode="numeric"
                   autocomplete="off"
                 />
               </b-form-group>
-              <b-form-group label="Género (como en DNI) *" label-for="gender" class="mb-0">
+              <b-form-group label="Género (como en DNI) *" label-for="gender" class="mb-0" :state="estadoPagador('gender')" :invalid-feedback="payerErrors.gender">
                 <b-form-select
                   id="gender"
                   v-model="payer.gender"
@@ -445,6 +452,7 @@ export default {
         document_type: '1',
         locked_payer: false,
       },
+      payerErrors: {},
       tipoTasaOptions: [
         { value: 'URBANA', text: 'Tasa urbana' },
         { value: 'AUTOMOTORES', text: 'Tasa automotor' },
@@ -511,6 +519,15 @@ export default {
       return this.seleccionados.some((id) =>
         this.itemsPagables.some((item) => item.id === id)
       )
+    },
+  },
+  watch: {
+    // Al corregir un dato se limpian los avisos; se vuelven a calcular al continuar.
+    payer: {
+      deep: true,
+      handler() {
+        if (Object.keys(this.payerErrors).length) this.payerErrors = {}
+      },
     },
   },
   mounted() {
@@ -777,6 +794,40 @@ export default {
       const esTecnico = /^\[(GET|POST|PUT|PATCH|DELETE)\]|Failed to fetch|Network Error|<no response>/i.test(propio)
       return propio && !esTecnico ? propio : porDefecto
     },
+    estadoPagador(campo) {
+      return this.payerErrors[campo] ? false : null
+    },
+    // Mismas reglas que valida el backend al crear la orden de pago.
+    validarPagador() {
+      const errores = {}
+      const texto = (value) => String(value ?? '').trim()
+      const nombreValido = /^[\p{L}][\p{L}\s.'-]*$/u
+      for (const [campo, etiqueta] of [['first_name', 'El nombre'], ['last_name', 'El apellido']]) {
+        const valor = texto(this.payer[campo])
+        if (!valor) errores[campo] = `${etiqueta} es obligatorio.`
+        else if (valor.length < 2 || valor.length > 60) errores[campo] = `${etiqueta} debe tener entre 2 y 60 caracteres.`
+        else if (!nombreValido.test(valor)) errores[campo] = `${etiqueta} solo puede tener letras, espacios, puntos, apóstrofos y guiones.`
+      }
+      const email = texto(this.payer.email)
+      if (!email) errores.email = 'El email es obligatorio.'
+      else if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errores.email = 'Ingresá un email válido.'
+      const tipo = texto(this.payer.document_type)
+      const numero = texto(this.payer.document_number)
+      if (!numero) errores.document_number = 'El número de documento es obligatorio.'
+      else if (tipo === '1' && !/^\d{7,8}$/.test(numero)) errores.document_number = 'El DNI debe tener 7 u 8 números, sin puntos.'
+      else if (tipo === '2' && !/^[A-Za-z0-9]{5,20}$/.test(numero)) errores.document_number = 'El pasaporte debe tener entre 5 y 20 letras o números.'
+      else if (tipo === '3' && !this.cuitValido(numero)) errores.document_number = 'El CUIT / CUIL debe tener 11 números, sin guiones, y ser válido.'
+      this.payerErrors = errores
+      return Object.keys(errores).length === 0
+    },
+    cuitValido(value) {
+      if (!/^\d{11}$/.test(value)) return false
+      const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
+      const suma = pesos.reduce((acc, peso, i) => acc + peso * Number(value[i]), 0)
+      const resto = 11 - (suma % 11)
+      const digito = resto === 11 ? 0 : resto === 10 ? 9 : resto
+      return digito === Number(value[10])
+    },
     iniciarPago() {
       this.errorMsg = ''
       if (!this.puedePagar) {
@@ -786,6 +837,10 @@ export default {
         } else {
           this.errorMsg = 'Consultá la deuda y seleccioná al menos un período vigente.'
         }
+        return
+      }
+      if (!this.validarPagador()) {
+        this.errorMsg = 'Revisá los datos del pagador marcados en rojo.'
         return
       }
       this.showRedirectModal = true
@@ -837,6 +892,10 @@ export default {
         console.error(e)
         if (checkoutWindow && !checkoutWindow.closed) {
           checkoutWindow.close()
+        }
+        const erroresServidor = e?.response?.data?.errores || e?.response?.data?.data?.errores || []
+        if (erroresServidor.length) {
+          this.payerErrors = erroresServidor.reduce((acc, item) => ({ ...acc, [item.campo]: item.mensaje }), {})
         }
         this.errorMsg = this.mensajeDeError(e, 'No se pudo generar el link de pago. Volvé a intentarlo en unos minutos.')
         this.showToast(this.errorMsg, { variant: 'danger' })

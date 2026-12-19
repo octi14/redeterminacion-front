@@ -7,7 +7,7 @@
         <h2>Seleccioná el tipo de tasa</h2>
         <div class="tax-options">
           <button
-            v-for="tasa in tasasDisponibles"
+            v-for="tasa in tasasVisibles"
             :key="tasa.codigo"
             type="button"
             class="tax-option"
@@ -55,11 +55,13 @@
               </span>
             </span>
           </label>
-          <div class="domain-input">
+          <div class="domain-input" :class="{ 'is-invalid': errorIdentificador }">
             <i :class="esUrbana ? 'bi bi-buildings' : 'bi bi-car-front-fill'"></i>
             <input
               id="identificador"
               v-model="identificador"
+              :aria-invalid="errorIdentificador ? 'true' : 'false'"
+              aria-describedby="identificador-error"
               :maxlength="esUrbana ? 16 : 9"
               autocomplete="off"
               :placeholder="esUrbana ? '12345678' : 'AB123CD'"
@@ -67,8 +69,11 @@
               @input="normalizarIdentificador"
             >
           </div>
+          <small v-if="errorIdentificador" id="identificador-error" class="domain-error" role="alert">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ errorIdentificador }}
+          </small>
           <RecaptchaField ref="captchaBuscar" container-id="captcha-buscar-automotor" />
-          <button class="btn btn-search" type="submit" :disabled="!identificadorValido || buscando || descargando">
+          <button class="btn btn-search" type="submit" :disabled="buscando || descargando">
             <b-spinner v-if="buscando" small class="mr-2"></b-spinner>
             <i v-else class="bi bi-search mr-2"></i>
             {{ buscando ? 'Buscando...' : 'Buscar boletas' }}
@@ -209,7 +214,7 @@
         <div class="search-copy">
           <span class="eyebrow">Tasas municipales</span>
           <h1>Servicio no disponible</h1>
-          <p>La descarga de tasa automotor no se encuentra disponible en este momento.</p>
+          <p>La descarga de boletas no se encuentra disponible en este momento.</p>
         </div>
         <div class="page-btn-volver-wrap">
           <NuxtLink to="/tasas">
@@ -302,6 +307,7 @@ export default {
         },
       ],
       identificador: '',
+      errorIdentificador: '',
       buscando: false,
       descargando: false,
       mensajeError: '',
@@ -313,6 +319,7 @@ export default {
       periodosPorPagina: PERIODOS_POR_PAGINA,
       maxPeriodosSeleccionados: 20,
       tasaAutomotorPublicaHabilitada: true,
+      tasaUrbanaPublicaHabilitada: true,
       pagoTasaUrbanaPublico: false,
       showDominioNoEncontrado: false,
       showDominioAyuda: false,
@@ -334,8 +341,15 @@ export default {
     usuarioInternoBoletas() {
       return this.$can('boletas.manage')
     },
+    // Cada tasa tiene su propio interruptor de descarga pública; el usuario interno ve las dos.
+    tasasVisibles() {
+      if (this.usuarioInternoBoletas) return this.tasasDisponibles
+      return this.tasasDisponibles.filter((tasa) =>
+        tasa.codigo === 'URBANA' ? this.tasaUrbanaPublicaHabilitada : this.tasaAutomotorPublicaHabilitada
+      )
+    },
     puedeVerModulo() {
-      return this.usuarioInternoBoletas || this.tasaAutomotorPublicaHabilitada
+      return this.tasasVisibles.length > 0
     },
     identificadorResultado() {
       if (!this.resultado) return ''
@@ -387,6 +401,11 @@ export default {
     }
   },
   watch: {
+    tasasVisibles(visibles) {
+      if (!visibles.length || visibles.some(tasa => tasa.codigo === this.selectedTaxCode)) return
+      this.selectedTaxCode = visibles[0].codigo
+      this.limpiar()
+    },
     ordenCampo() {
       this.paginaPeriodos = 1
     },
@@ -398,6 +417,7 @@ export default {
     const tipo = String(this.$route.query.tipoTasa || '').toUpperCase()
     if (tipo === 'URBANA' || tipo === 'AUTOMOTORES') this.selectedTaxCode = tipo
     this.loadTasaAutomotorConfig()
+    this.loadTasaUrbanaConfig()
     this.loadPagoUrbanaConfig()
   },
   methods: {
@@ -423,6 +443,14 @@ export default {
         query: { tipoTasa: this.selectedTaxCode, objetoClave: this.identificadorResultado },
       })
     },
+    async loadTasaUrbanaConfig() {
+      try {
+        const response = await this.$axios.get('/tasas/urbana/configuracion')
+        this.tasaUrbanaPublicaHabilitada = response.data.data.habilitada !== false
+      } catch (_) {
+        this.tasaUrbanaPublicaHabilitada = true
+      }
+    },
     async loadTasaAutomotorConfig() {
       try {
         const response = await this.$axios.get('/tasas/automotores/configuracion')
@@ -432,6 +460,7 @@ export default {
       }
     },
     normalizarIdentificador() {
+      this.errorIdentificador = ''
       if (this.esUrbana) {
         this.identificador = String(this.identificador || '').replace(/\s/g, '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
         return
@@ -448,7 +477,19 @@ export default {
     },
     async buscar() {
       if (!this.puedeVerModulo) return
-      if (!this.identificadorValido) return
+      this.errorIdentificador = ''
+      if (!this.identificador) {
+        this.errorIdentificador = this.esUrbana
+          ? 'El número de partida no puede estar vacío.'
+          : 'El dominio no puede estar vacío.'
+        return
+      }
+      if (!this.identificadorValido) {
+        this.errorIdentificador = this.esUrbana
+          ? 'La partida ingresada no es válida: tiene que tener entre 3 y 16 letras o números, sin espacios.'
+          : 'El dominio ingresado no es válido: tiene que tener entre 5 y 9 letras o números, sin espacios ni guiones (por ejemplo ABC123 o AB123CD).'
+        return
+      }
       if (!this.$refs.captchaBuscar?.validate()) return
       this.buscando = true
       this.mensajeError = ''
@@ -513,6 +554,7 @@ export default {
       this.mensajeError = ''
       this.showDominioNoEncontrado = false
       this.identificador = ''
+      this.errorIdentificador = ''
       this.paginaPeriodos = 1
     },
     async descargar() {
@@ -711,6 +753,19 @@ export default {
 .domain-input:focus-within {
   border-color: #0c681a;
   box-shadow: 0 0 0 3px var(--green-fill);
+}
+.domain-input.is-invalid {
+  border-color: #cc0025;
+}
+.domain-input.is-invalid:focus-within {
+  box-shadow: 0 0 0 3px rgba(204, 0, 37, 0.15);
+}
+.domain-error {
+  display: block;
+  margin-top: 0.4rem;
+  color: #cc0025;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 .domain-input i {
   padding-left: 0.9rem;

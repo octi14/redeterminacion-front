@@ -11,7 +11,7 @@
     </div>
 
     <!-- Header + Datos de la orden de compra -->
-    <template v-else-if="orden && adminCompras">
+    <template v-else-if="orden && puedeVerVales">
       <div class="order-header">
         <div class="row justify-content-center mt-3">
           <h4 class="order-number"> Número de orden: <b> {{ orden.nroOrden }}</b></h4>
@@ -23,8 +23,8 @@
         </div> -->
       </div>
       <!--Botones-->
-      <div class="orden-acciones" v-if="adminCompras">
-        <b-button v-if="orden && orden.id" @click="$router.push(`/compras/combustible/${orden.id}/generar`)" variant="success" class="btn-4 mt-3 mx-1 orden-acciones-btn">
+      <div class="orden-acciones">
+        <b-button v-if="adminCompras && orden && orden.id" @click="$router.push(`/compras/combustible/${orden.id}/generar`)" variant="success" class="btn-4 mt-3 mx-1 orden-acciones-btn">
           + | Agregar vales
         </b-button>
         <b-button @click="onShowObservaciones" variant="primary" class="mt-3 mx-1 orden-acciones-btn"> Ver observaciones </b-button>
@@ -155,7 +155,7 @@
           <!-- Mostrar los enlaces a los vales -->
           <div class="vales-content" v-if="paginatedVales && paginatedVales.length">
             <!-- Botones de utilización masiva -->
-            <div v-if="valesSeleccionados.length" class="vales-bulk-actions">
+            <div v-if="adminCompras && valesSeleccionados.length" class="vales-bulk-actions">
               <button class="btn btn-secondary" @click="deseleccionarTodos">
                 <i class="bi bi-x-circle"></i> Deseleccionar todos
               </button>
@@ -204,8 +204,8 @@
                   <div class="vale-card-body">
                     <div class="vale-card-header">
                       <div class="vale-card-header-left">
-                        <input v-if="!vale.consumido && !vale.anulado" type="checkbox" class="vale-checkbox-input mr-2" :value="vale.id" v-model="valesSeleccionados" />
-                        <i v-else class="bi bi-x-square mr-2 vale-icon-disabled"></i>
+                        <input v-if="adminCompras && !vale.consumido && !vale.anulado" type="checkbox" class="vale-checkbox-input mr-2" :value="vale.id" v-model="valesSeleccionados" />
+                        <i v-else-if="adminCompras" class="bi bi-x-square mr-2 vale-icon-disabled"></i>
                         <h5 class="mb-0 font-weight-700 text-gray vale-card-title">VALE N° {{ vale.nro_vale }}</h5>
                       </div>
                       <div v-if="adminCompras && !vale.anulado" class="d-flex vale-card-actions">
@@ -244,7 +244,7 @@
                 <table class="table table-hover vales-list-table">
                   <thead>
                     <tr>
-                      <th style="width: 40px;" class="text-center">
+                      <th v-if="adminCompras" style="width: 40px;" class="text-center">
                         <input
                           type="checkbox"
                           :checked="todosValesPaginaSeleccionados"
@@ -269,7 +269,7 @@
                       :class="{ 'vale-disabled': vale.consumido || vale.anulado }"
                       class="vale-row"
                     >
-                      <td class="text-center">
+                      <td v-if="adminCompras" class="text-center">
                         <input
                           v-if="!vale.consumido && !vale.anulado"
                           type="checkbox"
@@ -575,8 +575,13 @@ export default {
     totalSaldo() {
       return this.saldosCalculados.reduce((total, s) => total + (Number(s.saldo) || 0), 0);
     },
+    // adminCompras: puede modificar vales (generar, marcar utilizado, reimprimir, eliminar).
     adminCompras(){
       return this.$can('compras.vales.update')
+    },
+    // puedeVerVales: alcanza para consultar la orden y sus vales.
+    puedeVerVales(){
+      return this.$can('compras.vales.read')
     },
     vales(){
       return Array.isArray(useCombustibleStore().vales_creados)

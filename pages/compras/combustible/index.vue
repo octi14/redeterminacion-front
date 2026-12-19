@@ -11,12 +11,12 @@
   <div v-else class="page main-background">
     <Banner title="Compras" subtitle="Combustible"/>
 
-    <div class="combustible-actions d-flex flex-wrap justify-content-center gap-2 mt-4 mb-2">
-      <b-button variant="success" size="sm" @click="showCargarOrden = true">
+    <div v-if="puedeCargarOrden || puedeGestionarVehiculos" class="combustible-actions d-flex flex-wrap justify-content-center gap-2 mt-4 mb-2">
+      <b-button v-if="puedeCargarOrden" variant="success" size="sm" @click="showCargarOrden = true">
         <i class="bi bi-plus-circle"></i>
         Cargar Orden de Compra
       </b-button>
-      <b-button variant="primary" size="sm" @click="showCargarVehiculo = true">
+      <b-button v-if="puedeGestionarVehiculos" variant="primary" size="sm" @click="showCargarVehiculo = true">
         <i class="bi bi-plus-circle"></i>
         Cargar Vehículo
       </b-button>
@@ -50,7 +50,7 @@
             class="outline-secondary"
             title="Detalles"
           >
-            <i class="bi bi-pen"></i>
+            <i :class="puedeEditarVales ? 'bi bi-pen' : 'bi bi-box-arrow-in-right'"></i>
           </b-button>
 
 
@@ -64,6 +64,7 @@
           </b-button>
 
           <b-button
+            v-if="puedeEliminarOrden"
             variant="outline-danger"
             title="Eliminar"
             @click="sendEliminarOrden(row.item)"
@@ -173,7 +174,7 @@
             head-row-variant="primary"
             class="white shadow-card"
             :items="paginatedVehiculos"
-            :fields="vehiculosFields"
+            :fields="vehiculosFieldsVisibles"
             :busy="loadingVehiculos"
           >
             <template #table-busy>
@@ -680,6 +681,24 @@ export default {
     },
     jefeCompras() {
       return this.$can('compras.combustible.estadisticas')
+    },
+    // Lectura y escritura por separado: quien solo consulta no ve botones que el backend le va a rechazar.
+    puedeCargarOrden() {
+      return this.$can('compras.ordenes.update')
+    },
+    puedeEliminarOrden() {
+      return this.$can('compras.ordenes.delete')
+    },
+    puedeEditarVales() {
+      return this.$can('compras.vales.update')
+    },
+    puedeGestionarVehiculos() {
+      return this.$can('compras.vehiculos.manage')
+    },
+    vehiculosFieldsVisibles() {
+      return this.puedeGestionarVehiculos
+        ? this.vehiculosFields
+        : this.vehiculosFields.filter((field) => field.key !== 'acciones')
     },
     ordenesCompra() {
       return useCombustibleStore().all;

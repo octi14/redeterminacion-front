@@ -2,7 +2,14 @@
   <div class="page main-background">
     <Banner title="Compras" subtitle="Generar vales"/>
 
-    <LoadingState v-if="cargandoOrden" size="lg" class="mt-5" />
+    <div v-if="!puedeGenerarVales" class="col-md-8 col-sm-10 mx-auto mt-5 text-center">
+      <p class="h5 text-muted mb-4">No tenés permisos para generar vales.</p>
+      <NuxtLink :to="`/compras/combustible/${$route.params.id}`">
+        <b-button variant="primary" size="sm" class="page-btn-volver">Volver a la orden</b-button>
+      </NuxtLink>
+    </div>
+
+    <LoadingState v-else-if="cargandoOrden" size="lg" class="mt-5" />
 
     <b-container v-else-if="orden" class="mt-4">
       <b-card no-body class="shadow-card generar-vales-card">
@@ -155,7 +162,7 @@
 definePageMeta({
   middleware: ['authenticated', 'require-admin'],
   adminRoles: ['compras', 'master'],
-  permissions: ['compras.vales.read'],
+  permissions: ['compras.vales.update'],
 })
 </script>
 
@@ -188,6 +195,9 @@ export default {
     };
   },
   computed: {
+    puedeGenerarVales() {
+      return this.$can('compras.vales.update')
+    },
     orden() {
       return useCombustibleStore().single;
     },
@@ -253,6 +263,7 @@ export default {
     }
   },
   async mounted() {
+    if (!this.puedeGenerarVales) return
     await this.loadOrden()
     if (import.meta.client) {
       document.addEventListener('click', this.handleClickOutside)

@@ -38,7 +38,7 @@
             <p class="col col-complementary" role="complementary">
               <a>{{ turno.dia + " " + turno.horario}}</a>
             </p>
-          <b-button v-if="turno.status != 'Cancelado'" @click="onRechazarTurno" style="height: 30px; width:85px" size="sm" variant="danger" class="mx-1"> Cancelar</b-button>
+          <b-button v-if="puedeModificarTurno && turno.status != 'Cancelado'" @click="onRechazarTurno" style="height: 30px; width:85px" size="sm" variant="danger" class="mx-1"> Cancelar</b-button>
           </div>
           <div class="layout">
             <p class="col col-main">
@@ -271,6 +271,10 @@ export default {
     },
     adminComercio(){
       return this.$can('turnos.read')
+    },
+    // Cancelar un turno lo rechaza el backend sin turnos.update: quien solo consulta no ve el botón.
+    puedeModificarTurno(){
+      return this.$can('turnos.update')
     },
     turnoStatusClass() {
       const classes = {

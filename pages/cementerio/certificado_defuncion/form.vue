@@ -157,11 +157,9 @@
       <b-row>
         <b-col lg="6">
           <b-form-group label="Tipo de documento *" label-for="obi-tipo">
-            <b-form-select id="obi-tipo" v-model="obito.tipoDocumento" @change="$v.obito.tipoDocumento.$touch()">
+            <b-form-select id="obi-tipo" v-model="obito.tipoDocumento" @change="$v.obito.tipoDocumento.$touch(); obito.numeroDocumento && $v.obito.numeroDocumento.$touch()">
               <option value="" disabled>Seleccioná un tipo</option>
-              <option>DNI</option>
-              <option>Pasaporte</option>
-              <option>Otro</option>
+              <option v-for="tipo in TIPOS_DOCUMENTO_OBITO" :key="tipo" :value="tipo">{{ tipo }}</option>
             </b-form-select>
             <div v-if="$v.obito.tipoDocumento.$error" class="validation-error">
               <i class="bi bi-exclamation-octagon text-danger"></i> Campo requerido.
@@ -170,9 +168,15 @@
         </b-col>
         <b-col lg="6">
           <b-form-group label="Nro de documento *" label-for="obi-num">
-            <b-form-input id="obi-num" v-model="obito.numeroDocumento" @blur="$v.obito.numeroDocumento.$touch()"></b-form-input>
+            <b-form-input
+              id="obi-num"
+              v-model="obito.numeroDocumento"
+              :placeholder="reglaDocumentoObito ? reglaDocumentoObito.placeholder : ''"
+              @blur="$v.obito.numeroDocumento.$touch()"
+            ></b-form-input>
             <div v-if="$v.obito.numeroDocumento.$error" class="validation-error">
-              <i class="bi bi-exclamation-octagon text-danger"></i> Debe ser numérico.
+              <i class="bi bi-exclamation-octagon text-danger"></i>
+              {{ reglaDocumentoObito && obito.numeroDocumento ? reglaDocumentoObito.mensaje : 'Campo requerido.' }}
             </div>
           </b-form-group>
         </b-col>
@@ -222,7 +226,7 @@
       <fieldset>
         <legend><h3>Documentación</h3></legend>
         <p v-if="!isEdit">Subí archivos legibles en formato imagen o PDF (máx. 15 Mb).</p>
-        <p v-else>Los documentos no se pueden reemplazar desde esta pantalla. Si necesitás cambiarlos, eliminá el fallecido y cargalo de nuevo.</p>
+        <p v-else>Los documentos no se pueden reemplazar desde esta pantalla. Si necesitás cambiarlos, eliminá el fallecido desde el listado del período y cargalo de nuevo.</p>
       </fieldset>
 
       <b-row>
@@ -305,7 +309,7 @@ definePageMeta({
 
 <script>
 import { required, numeric, email } from '@vuelidate/validators';
-import { TIPOS_SEPULTURA, TIPOS_DOCUMENTO_RESPONSABLE, REGLAS_DOCUMENTO_RESPONSABLE, REGLAS_CODIGO_POSTAL, PAIS_ARGENTINA, PROVINCIAS } from '~/config/cementerio';
+import { TIPOS_SEPULTURA, TIPOS_DOCUMENTO_RESPONSABLE, REGLAS_DOCUMENTO_RESPONSABLE, TIPOS_DOCUMENTO_OBITO, REGLAS_DOCUMENTO_OBITO, REGLAS_CODIGO_POSTAL, PAIS_ARGENTINA, PROVINCIAS } from '~/config/cementerio';
 import LoadingOverlay from '~/components/cementerio/LoadingOverlay.vue';
 import { getErrorMessage, funerariaFaltantes, mensajeArchivoInvalido, opcionesPaises } from '~/utils/cementerio';
 
@@ -341,7 +345,13 @@ export default{
         apellido: { required },
         nombre: { required },
         tipoDocumento: { required },
-        numeroDocumento: { required, numeric },
+        numeroDocumento: {
+          required,
+          formato: (valor) => {
+            const regla = REGLAS_DOCUMENTO_OBITO[this.obito.tipoDocumento];
+            return !valor || !regla || regla.regex.test(valor);
+          },
+        },
         fechaDefuncion: { required, noFutura: (valor) => !valor || valor <= this.fechaDeHoy }
       },
       tipoSepultura: { required },
@@ -353,6 +363,7 @@ export default{
       v$: null,
       TIPOS_SEPULTURA,
       TIPOS_DOCUMENTO_RESPONSABLE,
+      TIPOS_DOCUMENTO_OBITO,
       PROVINCIAS,
       PAISES: opcionesPaises(),
       editId: null,
@@ -390,6 +401,9 @@ export default{
     },
     reglaCodigoPostal(){
       return this.esArgentina ? REGLAS_CODIGO_POSTAL.AR : REGLAS_CODIGO_POSTAL.EXTERIOR;
+    },
+    reglaDocumentoObito(){
+      return REGLAS_DOCUMENTO_OBITO[this.obito.tipoDocumento] || null;
     },
     reglaDocumento(){
       return REGLAS_DOCUMENTO_RESPONSABLE[this.responsable.tipoDocumento] || null;

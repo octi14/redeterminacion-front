@@ -114,6 +114,9 @@
               <b-button size="sm" variant="outline-secondary" title="Editar" aria-label="Editar" :to="`/cementerio/certificado_defuncion/form?id=${row.item.id || row.item._id}`">
                 <i class="bi bi-pen"></i>
               </b-button>
+              <b-button v-if="puedeEliminarFallecidos" size="sm" variant="outline-danger" title="Eliminar" aria-label="Eliminar" @click="pedirEliminacion(row.item)">
+                <i class="bi bi-trash"></i>
+              </b-button>
             </div>
           </template>
         </b-table>
@@ -200,6 +203,19 @@
         </div>
       </template>
     </b-modal>
+    <b-modal v-model="showEliminacion" title="¿Eliminar el fallecido?" title-class="text-light" header-bg-variant="danger" centered hide-footer>
+      <template v-if="fallecidoAEliminar">
+        <p>
+          Vas a eliminar a <strong>{{ nombreFallecido(fallecidoAEliminar) }}</strong> de la declaración de
+          {{ periodoAbierto ? periodoLabel(periodoAbierto) : 'este período' }}.
+        </p>
+        <p class="text-muted mb-0">No se puede deshacer. Si era para cambiar los documentos, después cargalo de nuevo con «Nuevo fallecido».</p>
+        <div class="btn-container mt-4">
+          <b-button variant="secondary" :disabled="enviando" @click="showEliminacion = false">Cancelar</b-button>
+          <b-button variant="danger" :disabled="enviando" @click="eliminarFallecido">Eliminar fallecido</b-button>
+        </div>
+      </template>
+    </b-modal>
     <CorreccionModal
       v-model="showCorreccion"
       :periodo="periodoCorreccion"
@@ -253,6 +269,8 @@ export default {
       periodoDetalle: null,
       comprobanteMensual: null,
       enviando: false,
+      showEliminacion: false,
+      fallecidoAEliminar: null,
       mensajeEspera: 'Cargando períodos y declaraciones juradas...',
       perPage: 10,
       fallecidosPage: 1,
@@ -416,6 +434,10 @@ export default {
     datosFaltantes() {
       return this.funerariaDatos ? funerariaFaltantes(this.funerariaDatos) : []
     },
+    // El backend exige `cementerio.update` y solo deja eliminar mientras el período está abierto.
+    puedeEliminarFallecidos() {
+      return this.$can('cementerio.update')
+    },
     puedeEditarDatos() {
       return !this.esMaster && this.$can('cementerio.update')
     },
@@ -525,6 +547,27 @@ export default {
       this.periodoSeleccionado = periodo
       this.comprobanteMensual = null
       this.showConfirmacion = true
+    },
+    pedirEliminacion(fallecido) {
+      this.fallecidoAEliminar = fallecido
+      this.showEliminacion = true
+    },
+    async eliminarFallecido() {
+      if (this.enviando || !this.fallecidoAEliminar) return
+      this.enviando = true
+      this.mensajeEspera = 'Eliminando el fallecido...'
+      try {
+        await useCementerioStore().delete({ id: this.fallecidoAEliminar.id || this.fallecidoAEliminar._id })
+        this.showEliminacion = false
+        this.fallecidoAEliminar = null
+        this.notify('El fallecido fue eliminado de la declaración.')
+        await this.cargar()
+      } catch (error) {
+        this.showEliminacion = false
+        this.notify(getErrorMessage(error, 'No se pudo eliminar el fallecido.'), 'danger')
+      } finally {
+        this.enviando = false
+      }
     },
     abrirCorreccion(periodo) {
       this.periodoCorreccionId = periodo.id || periodo._id

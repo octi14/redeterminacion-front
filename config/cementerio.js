@@ -18,6 +18,15 @@ export const REGLAS_DOCUMENTO_RESPONSABLE = {
   Pasaporte: { regex: /^[A-Za-z0-9]{6,15}$/, mensaje: 'Introduce un pasaporte válido: entre 6 y 15 letras o números.', placeholder: 'Ej: AAB123456' },
 }
 
+// Documento del fallecido. Sync con TIPOS_DOCUMENTO_OBITO y REGLAS_DOCUMENTO_OBITO del backend (config/cementerioResponsable.js).
+export const TIPOS_DOCUMENTO_OBITO = ['DNI', 'Pasaporte', 'Otro']
+
+export const REGLAS_DOCUMENTO_OBITO = {
+  DNI: REGLAS_DOCUMENTO_RESPONSABLE.DNI,
+  Pasaporte: REGLAS_DOCUMENTO_RESPONSABLE.Pasaporte,
+  Otro: { regex: /^[A-Za-z0-9][A-Za-z0-9 .-]{1,19}$/, mensaje: 'Introduce un documento válido: entre 2 y 20 letras, números, espacios, puntos o guiones.', placeholder: '' },
+}
+
 // Países como códigos ISO 3166-1 alpha-2; el nombre se resuelve con nombrePais() (utils/cementerio.js).
 export const PAIS_ARGENTINA = 'AR'
 // Sin FK, GS ni AQ: Malvinas, Georgias del Sur y la Antártida no se ofrecen como países aparte.

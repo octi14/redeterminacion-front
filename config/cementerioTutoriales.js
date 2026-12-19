@@ -47,7 +47,7 @@ export const TUTORIALES_CEMENTERIO = {
       {
         elemento: 'declaracion-fallecidos',
         titulo: 'Fallecidos del período',
-        texto: 'Los fallecidos que cargaste este mes, con su sepultura y su importe. Podés buscarlos, filtrarlos y corregir sus datos con el lápiz mientras el período siga abierto.',
+        texto: 'Los fallecidos que cargaste este mes, con su sepultura y su importe. Podés buscarlos, filtrarlos y, mientras el período siga abierto, corregir sus datos con el lápiz o eliminarlos con el tacho.',
       },
       {
         elemento: 'declaracion-avisos',

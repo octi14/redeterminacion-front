@@ -618,7 +618,7 @@
 <script setup>
 definePageMeta({
   middleware: ['authenticated', 'require-admin'],
-  adminRoles: ['admin', 'master', 'boletas', 'hacienda', 'true'],
+  adminRoles: ['admin', 'master', 'boletas', 'true'],
   permissions: ['boletas.manage'],
 })
 

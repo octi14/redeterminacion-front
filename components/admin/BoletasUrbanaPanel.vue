@@ -45,7 +45,7 @@
           <label class="schedule-option">
             <span>Publicar el día (opcional)</span>
             <input v-model="publicarAtInput" type="date">
-            <small>Sin fecha te preguntamos si borrar el lote anterior. Con fecha, al vencer se publica y se borra lo anterior.</small>
+            <small>Sin fecha te preguntamos si borrar la carga anterior. Con fecha, al vencer se publica y se borra lo anterior.</small>
           </label>
 
           <button
@@ -550,7 +550,7 @@
         </div>
         <div class="boletas-dialog-body">
           <h3>¿Borrar la importación anterior?</h3>
-          <p>Las boletas pagadas se conservan. Si no, el lote viejo sigue visible.</p>
+          <p>Las boletas pagadas se conservan siempre. Si no la borrás, la carga anterior queda guardada, pero deja de mostrarse en los períodos que trae este archivo. Se puede volver a habilitar desde «Períodos cargados».</p>
           <div class="result-actions result-actions--stack">
             <button class="btn btn-dialog-ok" type="button" :disabled="publishing" @click="confirmarPublicar(true)">
               <b-spinner v-if="publishing" small class="mr-2"></b-spinner>
@@ -1221,7 +1221,7 @@ export default {
         this.showToast(
           borrarAnterior
             ? 'Publicada. Se borró el lote anterior.'
-            : 'Publicada. El lote anterior sigue visible.',
+            : 'Publicada. La carga anterior quedó guardada, pero ya no se muestra en los períodos de este archivo.',
           { variant: 'success', solid: true }
         )
       } catch (error) {

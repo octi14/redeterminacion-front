@@ -4,9 +4,10 @@
       <Navbar />
     </div>
     <div id="app-content" class="mt-5">
+      <SinPermisoAviso v-if="sinPermisoDeSeccion" />
       <slot />
       <ModalSessionTimeout :mostrarModal="showSessionTimeoutModal" />
-      <ModalTasasHome v-model:mostrar-modal="mostrarPopupTasas" />
+      <ModalTasasHome v-model:mostrar-modal="mostrarPopupTasas" @close="cerrarPopupTasas" />
     </div>
     <Foot />
   </div>
@@ -15,6 +16,9 @@
 <script>
 import { forceCloseAllModals } from '~/utils/modalCleanup'
 import ProvinciaNetService from '~/service/provinciaNet.js'
+
+const POPUP_TASAS_CLAVE = 'popupTasasHomeCerradoEn'
+const POPUP_TASAS_PAUSA_MS = 24 * 60 * 60 * 1000
 
 export default {
   name: 'Default',
@@ -36,6 +40,13 @@ export default {
   computed: {
     token() {
       return useUserStore().token
+    },
+    // Pantalla interna a la que se llega por el perfil viejo pero sin ninguno de
+    // los permisos que pide: el backend no devuelve datos, asi que se avisa.
+    sinPermisoDeSeccion() {
+      const permisos = this.$route?.meta?.permissions
+      if (!this.token || !Array.isArray(permisos) || !permisos.length) return false
+      return !permisos.some((permiso) => this.$can(permiso))
     },
     showSessionTimeoutModal() {
       const path = this.$route?.path || ''
@@ -100,12 +111,15 @@ export default {
     },
     debeMostrarPopupTasas() {
       if (!import.meta.client) return false
-      return this.pagoTasaUrbanaPublico && !localStorage.getItem('popupTasasHomeCerrado')
+      if (!this.pagoTasaUrbanaPublico) return false
+      // Una vez visto o cerrado, el aviso no vuelve por 24 horas.
+      const cerradoEn = Number(localStorage.getItem(POPUP_TASAS_CLAVE))
+      return !cerradoEn || Date.now() - cerradoEn >= POPUP_TASAS_PAUSA_MS
     },
     cerrarPopupTasas() {
       this.mostrarPopupTasas = false
       if (import.meta.client) {
-        localStorage.setItem('popupTasasHomeCerrado', '1')
+        localStorage.setItem(POPUP_TASAS_CLAVE, String(Date.now()))
       }
     },
     checkTokenExpired(token) {

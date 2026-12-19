@@ -17,11 +17,9 @@
       <b-button size="sm" class="shadow-card" variant="secondary" @click="onShowModal">Agregar archivo</b-button>
     </div>
     <!-- Menú -->
-    <div v-if="!(adminModernizacion || adminCultura)">
-      <p class="h5 text-center my-5"> Esta página sólo está disponible para uso interno del personal Municipal. </p>
-    </div>
-    <div class="modernizacion-menu row mx-auto justify-content-center" v-if="adminModernizacion || adminCultura">
-      <div class="modernizacion-menu-item col-auto" v-if="adminModernizacion">
+    <!-- Consulta y descarga publicas; cargar, editar y borrar requieren modernizacion.update. -->
+    <div class="modernizacion-menu row mx-auto justify-content-center">
+      <div class="modernizacion-menu-item col-auto">
         <NuxtLink to="/modernizacion/procedimientos" class="modernizacion-menu-link">
           <b-button variant="outline" class="mt-3 btn-5 modernizacion-menu-btn">
             <i class="bi bi-folder landing-icon" aria-hidden="true" />
@@ -29,7 +27,7 @@
           </b-button>
         </NuxtLink>
       </div>
-      <div class="modernizacion-menu-item col-auto" v-if="adminModernizacion">
+      <div class="modernizacion-menu-item col-auto">
         <NuxtLink to="/modernizacion/tutoriales" class="modernizacion-menu-link">
           <b-button variant="outline" class="mt-3 btn-5 modernizacion-menu-btn">
             <i class="bi bi-folder landing-icon" aria-hidden="true" />

@@ -84,7 +84,7 @@
           </template>
       </b-row>
 
-      <b-row class="page-body" v-else>
+      <b-row class="page-body mx-0" v-else>
           <b-col class="mx-auto col-4 card shadow-card m-5">
               <i class="bi bi-exclamation-circle text-danger"></i>
               <hr/>

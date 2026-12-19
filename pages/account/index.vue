@@ -70,6 +70,12 @@
   </div>
 </template>
 
+<script setup>
+definePageMeta({
+  middleware: ['authenticated'],
+})
+</script>
+
 <script>
 
 export default{
@@ -87,7 +93,13 @@ export default{
   },
   methods: {
     async onResetPassword() {
-      if (this.newPassword !== this.repeatNewPassword) {
+      if (!this.oldPassword || !this.newPassword || !this.newPassword.trim()) {
+        this.showToast('Completá la contraseña actual y la nueva contraseña', {
+          appendToast: true,
+          solid: true,
+          variant: 'danger',
+        });
+      } else if (this.newPassword !== this.repeatNewPassword) {
         this.showToast('Las nuevas contraseñas no coinciden', {
           appendToast: true,
           solid: true,

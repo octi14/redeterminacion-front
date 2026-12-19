@@ -142,6 +142,23 @@
   width: auto;
 }
 
+/* En celular la tarjeta tomaba el 100% mas el margen y se salia de la pantalla. */
+@media (max-width: 575.98px) {
+  /* Tres clases para ganarle a la regla global .page.main-background .col-* (100% !important). */
+  .page.main-background .proveedores-card {
+    width: calc(100% - 1.5rem) !important;
+    max-width: calc(100% - 1.5rem) !important;
+    flex: 0 0 auto !important;
+    margin-left: 0.75rem !important;
+    margin-right: 0.75rem !important;
+  }
+
+  .text-title {
+    margin-left: 1rem;
+    font-size: 1.6rem;
+  }
+}
+
 .li-row {
   display: flex;
   align-items: flex-start;

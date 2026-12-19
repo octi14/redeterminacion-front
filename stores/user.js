@@ -106,7 +106,7 @@ export const useUserStore = defineStore('user', {
           oldPassword,
           newPassword,
         })
-        if (response) {
+        if (response === true) {
           show?.({
             props: {
               body: 'Contraseña cambiada con éxito.',
@@ -122,7 +122,7 @@ export const useUserStore = defineStore('user', {
         }
         show?.({
           props: {
-            body: 'Error al cambiar la contraseña.',
+            body: response?.error || 'Error al cambiar la contraseña.',
             title: undefined,
             variant: 'danger',
             solid: true,

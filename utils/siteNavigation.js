@@ -75,7 +75,7 @@ export const SITE_NAVIGATION_ITEMS = [
     description: 'Gestión de tránsito municipal',
     to: '/transito',
     section: 'Inicio',
-    adminRoles: ['hacienda', 'master'],
+    adminRoles: ['comercio', 'master'],
     permissions: ['habilitaciones.read'],
     aliases: ['multas', 'infracciones'],
   },

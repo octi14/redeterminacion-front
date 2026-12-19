@@ -111,8 +111,8 @@ export default {
   color: var(--color-dark);
   cursor: pointer;
   z-index: 10;
-  font-weight: 500;
-  font-size: 0.7rem;
+  font-weight: 700;
+  font-size: 1.15rem;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -142,11 +142,11 @@ export default {
   .moratoria-close {
     top: 0.125rem;
     right: 0.125rem;
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
-    min-height: 2rem;
-    font-size: 0.8rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1.15rem;
   }
 
   .moratoria-img {

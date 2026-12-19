@@ -64,7 +64,10 @@ export default {
       return true
     } catch (error) {
       console.error('Error al cambiar la contraseña:', error);
-      return false
+      // Se devuelve el motivo que informa el backend para mostrarlo en pantalla.
+      const payload = error.response?.data ?? error.data
+      const message = typeof payload === 'object' && payload?.message ? payload.message : null
+      return { error: message || 'Error al cambiar la contraseña.' }
     }
   },
 

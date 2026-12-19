@@ -98,8 +98,9 @@ export default {
 
 .moratoria-close {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
+  /* La imagen trae un margen transparente (5,7% arriba, 1,7% a la derecha): la X se mide desde el borde visible de la tarjeta. */
+  top: calc(5.7% + 0.5rem);
+  right: calc(1.7% + 0.5rem);
   width: 2.25rem;
   height: 2.25rem;
   min-width: 2.25rem;
@@ -140,8 +141,9 @@ export default {
   }
 
   .moratoria-close {
-    top: 0.125rem;
-    right: 0.125rem;
+    /* La caja es mas grande para el dedo: se compensa para que la X no baje hasta el texto. */
+    top: calc(5.7% - 2px);
+    right: calc(1.7% - 2px);
     width: 2.75rem;
     height: 2.75rem;
     min-width: 2.75rem;
@@ -170,8 +172,6 @@ export default {
   }
 
   .moratoria-close {
-    top: 0.5rem;
-    right: 0.5rem;
     width: 2.5rem;
     height: 2.5rem;
     min-width: 2.5rem;

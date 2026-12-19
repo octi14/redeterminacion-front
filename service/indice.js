@@ -54,7 +54,8 @@ export default {
       // ...(objeto.length && { objeto }),
       // ...(adjudicado.length && { adjudicado }),
     })
-    return formatIndice(filesResponse.data)
+    // Sin índice cargado para ese mes y categoría el backend responde data: null.
+    return filesResponse.data ? formatIndice(filesResponse.data) : null
   },
   getSingle: async (axios, { id }) => {
     const indiceResponse = await axios.$get(`/indices/${id}`)

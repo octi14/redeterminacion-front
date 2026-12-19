@@ -42,6 +42,9 @@ export default {
   },
   data() {
     return {
+      nombre: '',
+      link: '',
+      categoria: null,
       categorias: [
         {
           nombre: "Notas",
@@ -93,7 +96,7 @@ export default {
       }
     },
     async onSubmitCreateFile() {
-    if(this.nombre == "" || this.link == "" || this.categoria == null){
+    if(this.nombre == "" || this.link == "" || !this.categoria){
       this.showToast('Faltan datos para la carga del archivo. Asegúrese que todos los campos están completos.', {
         title: 'Error',
         pos: 'top-center',
@@ -133,10 +136,12 @@ export default {
 
       this.nombre = nombre
       this.link = link
-      this.categoria = categoria
+      // El archivo guarda el nombre de la categoría y el desplegable trabaja con el objeto: se busca el que
+      // corresponde para que al editar aparezca elegida.
+      this.categoria = this.categorias.find((opcion) => opcion.nombre === categoria) || null
     },
     onSubmitEditMultimedia() {
-      if(this.nombre == "" || this.link == "" || this.categoria == null){
+      if(this.nombre == "" || this.link == "" || !this.categoria){
         this.showToast('Faltan datos para la carga del archivo. Asegúrese que todos los campos están completos.', {
           title: 'Error',
           pos: 'top-center',

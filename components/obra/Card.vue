@@ -5,7 +5,7 @@
         <h5 class="text-success"><b>{{ obra.objeto }}</b></h5>
       </NuxtLink>
       <p style="margin-bottom: 1%">{{ obra.adjudicado }}</p>
-      <strong>{{ obra.fecha_contrato }}</strong>
+      <strong>{{ fechaObra(obra.fecha_contrato) }}</strong>
     </b-card-body>
   </b-card>
 </template>
@@ -16,6 +16,11 @@ export default {
     obra: {
       type: Object,
       required: true,
+    },
+  },
+  methods: {
+    fechaObra(valor) {
+      return fechaObra(valor)
     },
   },
 }

@@ -28,7 +28,7 @@
     </div>
 
     <!-- Error state -->
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">
+    <b-alert v-if="error" variant="danger" :model-value="true" dismissible @close="error = null">
       {{ error }}
     </b-alert>
 

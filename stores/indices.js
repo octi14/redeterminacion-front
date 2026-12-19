@@ -30,6 +30,7 @@ export const useIndicesStore = defineStore('indices', {
     },
 
     async searchSingle({ mes, año, categoria }) {
+      this.setSingle(null)
       const found = await IndiceService.searchSingle(useApi(), { mes, año, categoria })
       this.setSingle(found)
     },

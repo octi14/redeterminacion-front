@@ -10,7 +10,7 @@
               <h2 class="mx-auto text-center"> Redeterminar certificado </h2>
 
               <b-form class="col mx-auto" v-if="!obraUvi">
-                <h5 class="col-main"> Acta de inicio: {{ this.obra.acta_inicio }} </h5>
+                <h5 class="col-main"> Acta de inicio: {{ fechaObra(obra.acta_inicio) }} </h5>
                 <h6> Fecha de última redeterminación: </h6>
                 <b-form-input class="col-md-2" v-model="fechaAnterior" type="date"> </b-form-input>
                 <p> En caso de ser la primera redeterminación, se tomará como índice origen el correspondiente al mes de inicio de la obra. </p>
@@ -19,7 +19,7 @@
                 <b-form-input class="col-md-2" v-model="fechaCancelacion" type="date"> </b-form-input>
               </b-form>
               <b-form class="col mx-auto" v-else>
-                <h5 class="col-main"> Acta de inicio: {{ this.obra.acta_inicio }} </h5>
+                <h5 class="col-main"> Acta de inicio: {{ fechaObra(obra.acta_inicio) }} </h5>
                 <h6> Introducir valor de índice UVI inicial </h6>
                 <b-form-input class="col-md-2" v-model="uviOrigen" type="double"> </b-form-input>
                 <hr/>
@@ -209,6 +209,8 @@ export default {
       await useObrasStore().getSingle({
         id: obraId,
       })
+      // Certificados de la obra: hacen falta para descontar lo ya certificado (saldoAcumulado).
+      await useCertificadosStore().search({ obra: obraId })
       this.totales = []
       if (this.obra?.items) {
         for (var i = 0; i < this.obra.items.length; i++) {
@@ -231,35 +233,39 @@ export default {
           return 0
         }
     },
+    fechaObra(valor) {
+      return fechaObra(valor)
+    },
+    // Trae los cuatro índices de un mes (materiales, gastos generales, mano de obra, equipos, en ese orden).
+    async indicesDelMes(fecha, descripcion) {
+      const dia = new Date(fecha)
+      if (!fecha || Number.isNaN(dia.getTime())) {
+        this.showToast(`Falta la ${descripcion}.`, { title: 'Índices', variant: 'warning', solid: true })
+        return null
+      }
+      // Mes y año en UTC los dos: con el año en hora local, una fecha del 1° de enero buscaba el año anterior.
+      const mes = dia.getUTCMonth() + 1
+      const año = dia.getUTCFullYear()
+      await useIndicesStore().search({ mes, año })
+      const indices = useIndicesStore().indices || []
+      if (indices.length < 4) {
+        this.showToast(`No están cargados los cuatro índices de ${mes}/${año}.`, { title: 'Índices', variant: 'warning', solid: true })
+        return null
+      }
+      return indices
+    },
     async onApplyIndex(){
       if(!this.obraUvi){
-        var mes = new Date(this.obra.acta_inicio).getUTCMonth() +1
-        var año = new Date(this.obra.acta_inicio).getFullYear()
-        if(this.fechaAnterior){
-          const otroMes = new Date(this.fechaAnterior).getUTCMonth() +1
-          const otroAño = new Date(this.fechaAnterior).getFullYear()
-          await useIndicesStore().search({
-            mes: otroMes,
-            año: otroAño,
-          })
-        } else {
-          await useIndicesStore().search({
-            mes: mes,
-            año: año,
-          })
-        }
-        const indicesOrigen = useIndicesStore().indices
+        const indicesOrigen = this.fechaAnterior
+          ? await this.indicesDelMes(this.fechaAnterior, 'fecha de última redeterminación')
+          : await this.indicesDelMes(this.obra.acta_inicio, 'fecha del acta de inicio de la obra')
+        if (!indicesOrigen) return
         this.origenMateriales = indicesOrigen[0].valor
         this.origenGenerales = indicesOrigen[1].valor
         this.origenManoObra = indicesOrigen[2].valor
         this.origenEquipos = indicesOrigen[3].valor
-        const mes2 = new Date(this.fechaCancelacion).getUTCMonth() +1
-        const año2 = new Date(this.fechaCancelacion).getFullYear()
-        await useIndicesStore().search({
-          mes: mes2,
-          año: año2,
-        })
-        const indicesDestino = useIndicesStore().indices
+        const indicesDestino = await this.indicesDelMes(this.fechaCancelacion, 'fecha de cancelación')
+        if (!indicesDestino) return
         this.destinoMateriales = indicesDestino[0].valor
         this.destinoGenerales = indicesDestino[1].valor
         this.destinoManoObra = indicesDestino[2].valor
@@ -319,7 +325,7 @@ export default {
           appendToast: true,
           solid: true,
         })
-        await this.$router.push('/redeterminacion')
+        await this.$router.push(`/obras/${this.obra.id}`)
       } catch (e) {
         this.showToast('Error creando la redeterminación', {
           title: 'Error',
@@ -330,23 +336,19 @@ export default {
       }
     },
     saldoAcumulado(i) {
-      var saldoAcumulado = 0
-      //le saco el anticipo financiero proporcional al ítem
-      saldoAcumulado = saldoAcumulado + ((this.obra.anticipo_finan / this.obra.cotizacion) * this.obra.items[i].monto)
-      //recorro los certificados
-      for(var c = 0; c < this.obra.certificados.length; c++) {
-        //si es el certificado 1 (el primero):
-        if(this.obra.certificados[0] == this.certificado.id) {
-          return saldoAcumulado
-        }
-        //si es anterior al que estoy usando:
-        if (this.obra.certificados[c] != this.certificado.id) {
-          //acumulo saldo
-          saldoAcumulado = saldoAcumulado + useCertificadosStore().certifs[c].items[i].saldo
-        }else{
-          return saldoAcumulado
-        }
+      // Anticipo financiero proporcional al ítem.
+      const montoItem = Number(this.obra?.items?.[i]?.monto) || 0
+      let saldoAcumulado = this.obra?.cotizacion ? (this.obra.anticipo_finan / this.obra.cotizacion) * montoItem : 0
+      // Más el saldo de los certificados anteriores a este. Se buscan por id: antes se tomaban por posición de una
+      // lista que solo estaba cargada si se llegaba desde «Ver certificados», y al entrar directo (o recargar) con
+      // el segundo certificado la página quedaba en blanco.
+      const cargados = useCertificadosStore().certifs || []
+      for (const idCertificado of this.obra.certificados || []) {
+        if (String(idCertificado) === String(this.certificado.id)) break
+        const anterior = cargados.find((certif) => String(certif.id) === String(idCertificado))
+        saldoAcumulado += Number(anterior?.items?.[i]?.saldo) || 0
       }
+      return saldoAcumulado
     },
     buscarAvance(n){
       var avanceTotal = 0

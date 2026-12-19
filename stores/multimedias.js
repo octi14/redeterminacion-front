@@ -60,6 +60,9 @@ export const useMultimediasStore = defineStore('multimedias', {
       try {
         const updated = await MultimediaService.update(useApi(), { multimedia, userToken })
         this.setSingle({ updated })
+        // Refresca en pantalla el archivo editado (antes seguía mostrando el nombre viejo hasta recargar).
+        const actual = this.multimedias.find((file) => file.id === updated.id)
+        if (actual) Object.assign(actual, updated)
       } catch (e) {
         throw new Error('Error actualizando')
       }

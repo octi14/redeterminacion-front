@@ -3,7 +3,7 @@
     <Banner title="Administracion de roles y permisos" />
 
     <div v-if="!canAccessAdminUsers" class="col-10 mx-auto mt-4">
-      <b-alert show variant="warning">
+      <b-alert :model-value="true" variant="warning">
         No tenes permisos para consultar usuarios ni roles.
       </b-alert>
     </div>
@@ -110,7 +110,7 @@
           </div>
         </section>
         <section v-else class="admin-users__main">
-          <b-alert show variant="info" class="mb-0">
+          <b-alert :model-value="true" variant="info" class="mb-0">
             No tenes permisos para consultar usuarios.
           </b-alert>
         </section>
@@ -189,12 +189,12 @@
           <b-button v-if="canManageRoles" block variant="success" :disabled="!canSaveRole" @click="saveRole">
             Guardar rol
           </b-button>
-          <b-alert v-else show variant="info" class="mt-3 mb-0">
+          <b-alert v-else :model-value="true" variant="info" class="mt-3 mb-0">
             Tenes permiso para consultar roles, pero no para modificarlos.
           </b-alert>
         </aside>
         <aside v-else class="admin-users__side">
-          <b-alert show variant="info" class="mb-0">
+          <b-alert :model-value="true" variant="info" class="mb-0">
             No tenes permisos para consultar roles.
           </b-alert>
         </aside>

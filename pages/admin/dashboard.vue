@@ -51,8 +51,9 @@
       v-if="error"
       variant="danger"
       dismissible
-      @dismissed="error = null"
+      @close="error = null"
       class="mb-4"
+      :model-value="true"
     >
       <i class="bi bi-exclamation-triangle-fill mr-2"></i>
       <strong>Error:</strong> {{ error }}

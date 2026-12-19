@@ -113,7 +113,7 @@
                     <strong style="color:#0c681a">Fecha de contrato</strong>
                   </p>
                   <p class="col col-complementary">
-                    <a>{{ obra.fecha_contrato }}</a>
+                    <a>{{ fechaObra(obra.fecha_contrato) }}</a>
                   </p>
                 </div>
                 <div class="layout">
@@ -121,7 +121,7 @@
                     <strong style="color:#0c681a">Acta de inicio</strong>
                   </p>
                   <p class="col col-complementary">
-                    <a>{{ obra.acta_inicio }}</a>
+                    <a>{{ fechaObra(obra.acta_inicio) }}</a>
                   </p>
                 </div>
                 <div class="layout">
@@ -288,6 +288,9 @@ export default {
       } else {
         return true;
       }
+    },
+    fechaObra(valor) {
+      return fechaObra(valor)
     },
     toggleProgress() {
       this.watchingProgress = !this.watchingProgress;

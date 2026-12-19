@@ -1,10 +1,4 @@
-﻿const formatDate = (value) => {
-  if (!value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-AR')
-}
-
-const formatFile = (FileResponse) => ({
+﻿const formatFile = (FileResponse) => ({
   id: FileResponse._id,
   expediente: FileResponse.expediente,
   objeto: FileResponse.objeto,
@@ -17,8 +11,10 @@ const formatFile = (FileResponse) => ({
   garantia_contrato: FileResponse.garantia_contrato,
   adjudicacion: FileResponse.adjudicacion,
   contrato: FileResponse.contrato,
-  fecha_contrato: formatDate(FileResponse.fecha_contrato),
-  acta_inicio: formatDate(FileResponse.acta_inicio),
+  // Se dejan como las devuelve el backend (ISO): el formulario de edición las reenvía y la redeterminación
+  // calcula el mes del índice con ellas. Para mostrarlas, usar fechaObra() (utils/obras.js).
+  fecha_contrato: FileResponse.fecha_contrato || null,
+  acta_inicio: FileResponse.acta_inicio || null,
   ordenanza: FileResponse.ordenanza,
   decreto: FileResponse.decreto,
   plazo_obra: FileResponse.plazo_obra,

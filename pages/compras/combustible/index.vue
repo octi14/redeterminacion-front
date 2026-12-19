@@ -93,8 +93,9 @@
               v-else-if="errorEstadisticas"
               variant="danger"
               dismissible
-              @dismissed="errorEstadisticas = null"
+              @close="errorEstadisticas = null"
               class="mb-4"
+              :model-value="true"
             >
               <i class="bi bi-exclamation-triangle-fill mr-2"></i>
               <strong>Error:</strong> {{ errorEstadisticas }}

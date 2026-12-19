@@ -31,6 +31,9 @@
       <div class="my-2" v-if="result">
         <h4> Valor de índice: {{result}} </h4>
       </div>
+      <p v-else-if="sinResultado" class="my-2 text-muted">
+        No hay un índice cargado para ese mes, año y categoría.
+      </p>
     </div>
   </div>
 </template>
@@ -52,6 +55,7 @@ export default {
       categoria: null,
       categorias: [],
       result: null,
+      sinResultado: false,
     }
   },
   async mounted() {
@@ -65,12 +69,20 @@ export default {
   },
   methods: {
     async onSearchIndex(){
-      await useIndicesStore().searchSingle({
-        mes: this.mes,
-        año: this.año,
-        categoria: this.categoria,
-      })
-      this.result = useIndicesStore().single?.valor
+      // Antes, si no había índice, quedaba en pantalla el valor de la búsqueda anterior.
+      this.result = null
+      this.sinResultado = false
+      try {
+        await useIndicesStore().searchSingle({
+          mes: this.mes,
+          año: this.año,
+          categoria: this.categoria,
+        })
+        this.result = useIndicesStore().single?.valor ?? null
+      } catch (e) {
+        this.result = null
+      }
+      this.sinResultado = this.result === null
     },
     async goBack(){
       await this.$router.push('/obras')

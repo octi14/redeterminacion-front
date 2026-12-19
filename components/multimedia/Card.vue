@@ -10,7 +10,7 @@
           <b-button variant="outline-secondary" title="Editar" @click="editarArchivo">
             <i class="bi bi-pen"></i>
           </b-button>
-          <b-button variant="outline-danger" title="Eliminar" @click="eliminarArchivo">
+          <b-button variant="outline-danger" title="Eliminar" @click="confirmandoEliminar = true">
             <i class="bi bi-trash"></i>
           </b-button>
         </b-button-group>
@@ -27,6 +27,15 @@
         @reset="editing = false"
       ></MultimediaForm>
     </BModal>
+    <!-- Antes se eliminaba con un solo clic, sin preguntar -->
+    <BModal v-model="confirmandoEliminar" centered header-bg-variant="danger" title="¿Eliminar el archivo?" title-class="text-light" no-footer>
+      <p class="mb-1">Vas a eliminar <strong>{{ item.nombre }}</strong> del listado.</p>
+      <p class="text-muted">Esta acción no se puede deshacer.</p>
+      <div class="btn-container">
+        <b-button variant="secondary" @click="confirmandoEliminar = false">Cancelar</b-button>
+        <b-button variant="danger" @click="eliminarArchivo">Eliminar archivo</b-button>
+      </div>
+    </BModal>
   </div>
 </template>
 
@@ -42,6 +51,7 @@ export default {
   data() {
     return {
       editing: false,
+      confirmandoEliminar: false,
     }
   },
   computed: {
@@ -81,6 +91,7 @@ export default {
       }
     },
     async eliminarArchivo(){
+      this.confirmandoEliminar = false
       try{
         const userToken = useUserStore().token
         await useMultimediasStore().delete({

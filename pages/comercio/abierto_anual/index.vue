@@ -334,7 +334,7 @@
       </template>
       <div class="closed-popup-body">
         <h2 class="icon-orange"><b>IMPORTANTE</b></h2>
-        <p >El plazo para acreditar las facturas del año 2025 ha expirado.</p>
+        <p >El plazo para acreditar las facturas del año {{ anioAbiertoAnual }} ha expirado.</p>
 
         <div class="li-row">
           <div class="li-icon"><i class="bi bi-caret-right-fill" style="font-size: 1em"></i></div><div class="li-content">Por cualquier reclamo comunicate con <a href="mailto:dirarvige@gesell.gob.ar" class="text-success">ARVIGE</a> para conocer los pasos a seguir.</div>
@@ -400,6 +400,11 @@
     computed: {
       config() {
         return useConfigStore().abiertoAnualPeriodos;
+      },
+      // Año del calendario configurado (el aviso de plazo vencido tenía «2025» fijo).
+      anioAbiertoAnual() {
+        const fecha = this.config?.maxDates?.[0] || ''
+        return fecha.split('/')[2] || new Date().getFullYear()
       },
     },
     async mounted() {

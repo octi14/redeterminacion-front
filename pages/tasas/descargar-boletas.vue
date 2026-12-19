@@ -76,7 +76,7 @@
         </form>
       </section>
 
-      <b-alert v-if="mensajeError && !showDominioNoEncontrado" show variant="danger" class="result-alert">
+      <b-alert v-if="mensajeError && !showDominioNoEncontrado" :model-value="true" variant="danger" class="result-alert">
         <i class="bi bi-exclamation-circle-fill mr-2"></i>{{ mensajeError }}
       </b-alert>
 

@@ -202,7 +202,7 @@ export default {
         appendToast: true,
         solid: true,
       })
-      await this.$router.push('/redeterminacion')
+      await this.$router.push('/obras')
       } catch (e) {
         this.showToast('Error Cargando la Obra', {
           title: 'Error',

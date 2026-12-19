@@ -1483,6 +1483,30 @@ form .field-help-icon,
   .page.main-background {
     overflow-x: hidden;
 
+    // Los listados internos que no usan `stacked` ni `responsive` son más anchos que el celular y el
+    // `overflow-x: hidden` de arriba recortaba las columnas de la derecha sin forma de llegar a ellas:
+    // la tabla pasa a desplazarse sola hacia los costados.
+    table.table:not([class*='b-table-stacked']) {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .table-responsive > table.table {
+      display: table;
+      overflow-x: visible;
+    }
+
+    // Barras de filtros de los listados internos: un filtro por renglón (cuatro o cinco columnas no entran en
+    // un celular y la última quedaba cortada). Las que usan `.filtros-listado` ya definen sus propios anchos.
+    .internal-use-toolbar:not(.filtros-listado) .row > [class*='col'] {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 0 0 100% !important;
+      margin-top: 0.75rem !important;
+    }
+
     .col-8,
     .col-sm-8,
     .col-sm-10,

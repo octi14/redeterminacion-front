@@ -209,8 +209,9 @@ export default {
       this.adjudicacion = adjudicacion
       this.contrato = contrato
       this.items = items
-      this.fecha_contrato = fecha_contrato
-      this.acta_inicio = acta_inicio
+      // El <input type="date"> solo acepta AAAA-MM-DD: con la fecha ISO completa quedaba vacío.
+      this.fecha_contrato = fechaObraParaInput(fecha_contrato)
+      this.acta_inicio = fechaObraParaInput(acta_inicio)
       this.ordenanza = ordenanza
       this.decreto = decreto
       this.plazo_obra = plazo_obra

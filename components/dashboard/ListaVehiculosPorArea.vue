@@ -47,7 +47,7 @@
     <!-- Resumen de resultados -->
     <div class="row mb-3">
       <div class="col-12">
-        <b-alert variant="info" show class="summary-alert">
+        <b-alert variant="info" :model-value="true" class="summary-alert">
           <i class="bi bi-info-circle mr-2"></i>
           <strong>Mostrando {{ filteredVehiculos.length }} de {{ totalVehiculos }} vehículos</strong>
           <span v-if="selectedArea" class="ml-2">en el área: <strong>{{ selectedArea }}</strong></span>

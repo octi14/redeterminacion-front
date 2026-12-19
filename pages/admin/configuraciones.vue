@@ -3,7 +3,7 @@
     <Banner title="Configuraciones generales" subtitle="Sistema" />
 
     <b-container class="py-4">
-      <b-alert v-if="error" show variant="danger">
+      <b-alert v-if="error" :model-value="true" variant="danger">
         {{ error }}
       </b-alert>
 
@@ -182,7 +182,7 @@
               </b-form-checkbox>
             </div>
 
-            <b-alert v-if="templatesError" show variant="danger">
+            <b-alert v-if="templatesError" :model-value="true" variant="danger">
               {{ templatesError }}
             </b-alert>
 
@@ -320,7 +320,7 @@
             </dl>
           </b-card>
 
-          <b-alert show :variant="form.maintenanceMode ? 'warning' : 'info'" class="mb-3">
+          <b-alert :model-value="true" :variant="form.maintenanceMode ? 'warning' : 'info'" class="mb-3">
             El modo mantenimiento bloquea las rutas del sitio con respuesta 503, excepto esta configuracion para poder desactivarlo.
           </b-alert>
 

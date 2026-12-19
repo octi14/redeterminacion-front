@@ -3,7 +3,7 @@
     <Banner title="Administrar abierto anual" subtitle="Configuracion" />
 
     <b-container class="py-4">
-      <b-alert v-if="error" show variant="danger">
+      <b-alert v-if="error" :model-value="true" variant="danger">
         {{ error }}
       </b-alert>
 

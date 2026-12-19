@@ -439,7 +439,7 @@ export default {
   border: none;
 }
 
-.dashboard-tabs .nav-pills .nav-link {
+.dashboard-tabs :deep(.nav-pills .nav-link) {
   border-radius: 25px;
   margin-right: 0.5rem;
   margin-bottom: 0.5rem;
@@ -451,13 +451,13 @@ export default {
   color: var(--gray-bs-600);
 }
 
-.dashboard-tabs .nav-pills .nav-link:hover {
+.dashboard-tabs :deep(.nav-pills .nav-link:hover) {
   transform: translateY(-2px);
   box-shadow: 0 5px 15px var(--shadow-mid);
   background: var(--gray-bs-200);
 }
 
-.dashboard-tabs .nav-pills .nav-link.active {
+.dashboard-tabs :deep(.nav-pills .nav-link.active) {
   background: #28a745;
   color: var(--color-white);
   border-color: #28a745;
@@ -465,19 +465,19 @@ export default {
 }
 
 /* Estilos específicos por pestaña */
-.tab-link-abierto-anual.active {
+:deep(.tab-link-abierto-anual.active) {
   background: #17a2b8 !important;
   border-color: #17a2b8 !important;
   box-shadow: 0 5px 15px var(--info-glow) !important;
 }
 
-.tab-link-obras.active {
+:deep(.tab-link-obras.active) {
   background: #28a745 !important;
   border-color: #28a745 !important;
   box-shadow: 0 5px 15px var(--green-glow) !important;
 }
 
-.tab-link-recaudaciones.active {
+:deep(.tab-link-recaudaciones.active) {
   background: #e27910 !important;
   border-color: #e27910 !important;
   box-shadow: 0 5px 15px var(--shadow-hover) !important;
@@ -485,14 +485,14 @@ export default {
 
 
 
-.tab-link-turnos.active {
+:deep(.tab-link-turnos.active) {
   background: #17a2b8 !important;
   border-color: #17a2b8 !important;
   box-shadow: 0 5px 15px var(--info-glow) !important;
 }
 
 
-.tab-link-informes.active {
+:deep(.tab-link-informes.active) {
   background: #e27910 !important;
   border-color: #e27910 !important;
   box-shadow: 0 5px 15px var(--shadow-hover) !important;
@@ -526,7 +526,7 @@ export default {
 
 /* Responsive */
 @media (max-width: 768px) {
-  .dashboard-tabs .nav-pills .nav-link {
+  .dashboard-tabs :deep(.nav-pills .nav-link) {
     padding: 0.5rem 1rem;
     font-size: 0.9rem;
     margin-right: 0.25rem;

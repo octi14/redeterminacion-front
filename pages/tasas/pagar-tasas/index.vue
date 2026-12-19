@@ -184,7 +184,7 @@
             </div>
           </div>
 
-          <b-alert v-else-if="deudaMsg" show :variant="deudaVariant" class="mb-0">
+          <b-alert v-else-if="deudaMsg" :model-value="true" :variant="deudaVariant" class="mb-0">
             {{ deudaMsg }}
           </b-alert>
 
@@ -249,7 +249,7 @@
             </div>
           </div>
 
-          <b-alert v-if="errorMsg" show variant="danger" class="mb-0">
+          <b-alert v-if="errorMsg" :model-value="true" variant="danger" class="mb-0">
             <i class="bi bi-exclamation-octagon text-danger mr-1"></i>{{ errorMsg }}
           </b-alert>
 
@@ -708,10 +708,7 @@ export default {
         }
       } catch (e) {
         const payload = e?.response?.data || e?.data || {}
-        const message =
-          payload.message ||
-          e?.message ||
-          'No se pudo consultar la deuda.'
+        const message = this.mensajeDeError(e, 'No se pudo consultar la deuda. Volvé a intentarlo en unos minutos.')
         const code = payload.code || ''
         if (code === 'CUENTA_NO_ENCONTRADA' || code === 'SIN_DEUDA' || e?.status === 404 || e?.response?.status === 404) {
           this.abrirConsultaModal({ code, message })
@@ -771,6 +768,14 @@ export default {
       } catch (_) {
         /* la pestaña sigue en blanco hasta la URL de PN */
       }
+    },
+    mensajeDeError(e, porDefecto) {
+      const delServidor = e?.response?.data?.message || e?.data?.message
+      if (delServidor) return delServidor
+      // Sin respuesta del servidor el mensaje del cliente HTTP trae el método y la URL interna: no mostrarlo.
+      const propio = e?.message || ''
+      const esTecnico = /^\[(GET|POST|PUT|PATCH|DELETE)\]|Failed to fetch|Network Error|<no response>/i.test(propio)
+      return propio && !esTecnico ? propio : porDefecto
     },
     iniciarPago() {
       this.errorMsg = ''
@@ -833,11 +838,7 @@ export default {
         if (checkoutWindow && !checkoutWindow.closed) {
           checkoutWindow.close()
         }
-        this.errorMsg =
-          e?.response?.data?.message ||
-          e?.data?.message ||
-          e?.message ||
-          'No se pudo generar el link de pago.'
+        this.errorMsg = this.mensajeDeError(e, 'No se pudo generar el link de pago. Volvé a intentarlo en unos minutos.')
         this.showToast(this.errorMsg, { variant: 'danger' })
         this.showRedirectModal = false
       } finally {

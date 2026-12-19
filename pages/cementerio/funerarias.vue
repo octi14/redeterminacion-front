@@ -273,7 +273,7 @@ export default {
       }
       // En pantallas chicas el formulario queda debajo de la tabla: llevar la vista hasta él.
       this.$nextTick(() => {
-        if (window.matchMedia('(max-width: 992px)').matches && this.$refs.panelLateral) {
+        if (window.matchMedia('(max-width: 1399.98px)').matches && this.$refs.panelLateral) {
           this.$refs.panelLateral.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
       })
@@ -334,7 +334,7 @@ export default {
 
 .funerarias-admin__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1rem;
 }
 
@@ -348,6 +348,8 @@ export default {
 
 .funerarias-admin__main {
   padding: .75rem;
+  /* Si la tabla no entra, se desplaza dentro de su tarjeta en vez de quedar tapada por el panel lateral. */
+  overflow-x: auto;
 }
 
 .funerarias-admin__side {
@@ -396,7 +398,7 @@ export default {
   font-size: .86rem;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 1399.98px) {
   .funerarias-admin__layout {
     grid-template-columns: 1fr;
   }

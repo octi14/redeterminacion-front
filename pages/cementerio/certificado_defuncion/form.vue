@@ -180,9 +180,10 @@
       <b-row>
         <b-col lg="6">
           <b-form-group label="Fecha de defunción *" label-for="obi-fecha">
-            <b-form-input id="obi-fecha" type="date" v-model="obito.fechaDefuncion" @blur="$v.obito.fechaDefuncion.$touch()"></b-form-input>
+            <b-form-input id="obi-fecha" type="date" v-model="obito.fechaDefuncion" :max="fechaDeHoy" @blur="$v.obito.fechaDefuncion.$touch()"></b-form-input>
             <div v-if="$v.obito.fechaDefuncion.$error" class="validation-error">
-              <i class="bi bi-exclamation-octagon text-danger"></i> Campo requerido.
+              <i class="bi bi-exclamation-octagon text-danger"></i>
+              {{ obito.fechaDefuncion ? 'La fecha no puede ser posterior a hoy.' : 'Campo requerido.' }}
             </div>
           </b-form-group>
         </b-col>
@@ -341,7 +342,7 @@ export default{
         nombre: { required },
         tipoDocumento: { required },
         numeroDocumento: { required, numeric },
-        fechaDefuncion: { required }
+        fechaDefuncion: { required, noFutura: (valor) => !valor || valor <= this.fechaDeHoy }
       },
       tipoSepultura: { required },
     }
@@ -377,6 +378,12 @@ export default{
   computed:{
     isEdit(){
       return Boolean(this.editId);
+    },
+    // Fecha local de hoy (AAAA-MM-DD): tope para la fecha de defunción.
+    fechaDeHoy(){
+      const hoy = new Date();
+      const dosDigitos = (numero) => String(numero).padStart(2, '0');
+      return `${hoy.getFullYear()}-${dosDigitos(hoy.getMonth() + 1)}-${dosDigitos(hoy.getDate())}`;
     },
     esArgentina(){
       return this.responsable.pais === PAIS_ARGENTINA;

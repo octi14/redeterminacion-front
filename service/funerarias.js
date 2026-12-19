@@ -29,8 +29,9 @@ export default {
   },
 
   save: async (axios, funeraria) => {
-    const id = funeraria.id
-    const payload = { funeraria }
+    // El id va en la URL: en el cuerpo, un id vacío hacía fallar el alta.
+    const { id, ...datos } = funeraria
+    const payload = { funeraria: datos }
     const response = id
       ? await axios.$put(`/cementerio/funerarias/${id}`, payload)
       : await axios.$post('/cementerio/funerarias', payload)

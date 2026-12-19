@@ -319,21 +319,24 @@ export default {
     },
     // Primero lo devuelto por Recaudaciones y después lo que falta confirmar.
     avisosPeriodos() {
+      // Confirmar y corregir la declaración mensual es solo para el usuario responsable de la funeraria.
+      const puedeConfirmar = this.$can('cementerio.confirm')
+      const soloResponsable = 'Lo tiene que hacer el usuario responsable de la funeraria.'
       return [
         ...this.periodosDevueltos.map(periodo => ({
           key: periodo.id || periodo._id,
           variant: 'danger',
           titulo: `Recaudaciones devolvió la declaración de ${this.periodoLabel(periodo)}.`,
-          texto: 'Corregí los comprobantes rechazados y volvé a enviarla.',
-          boton: this.$can('cementerio.confirm') ? 'Corregir comprobantes' : '',
+          texto: puedeConfirmar ? 'Corregí los comprobantes rechazados y volvé a enviarla.' : `Hay que corregir los comprobantes rechazados y volver a enviarla. ${soloResponsable}`,
+          boton: puedeConfirmar ? 'Corregir comprobantes' : '',
           abrir: () => this.abrirCorreccion(periodo),
         })),
         ...this.pendientesConfirmacion.map(periodo => ({
           key: periodo.id || periodo._id,
           variant: 'warning',
           titulo: `La declaración de ${this.periodoLabel(periodo)} está lista para confirmar.`,
-          texto: 'Revisá el resumen y adjuntá el comprobante del pago mensual.',
-          boton: 'Revisar y confirmar',
+          texto: puedeConfirmar ? 'Revisá el resumen y adjuntá el comprobante del pago mensual.' : `Falta confirmarla y adjuntar el comprobante del pago mensual. ${soloResponsable}`,
+          boton: puedeConfirmar ? 'Revisar y confirmar' : '',
           abrir: () => this.abrirConfirmacion(periodo),
         })),
       ]

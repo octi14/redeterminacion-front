@@ -124,6 +124,11 @@ export default {
   },
   methods: {
     async loadUsers() {
+      // Sin permiso para listar usuarios se muestran las sesiones igual, solo sin el área
+      if (!this.$can('users.read') && !this.$can('users.manage')) {
+        this.users = []
+        return
+      }
       try {
         this.users = await UserService.getAll(useApi())
       } catch (error) {

@@ -1,5 +1,7 @@
 import EstadisticasService from '../service/estadisticas'
 import { defineStore } from 'pinia'
+import { useUserStore } from '~/stores/user'
+import { userHasPermission } from '~/utils/access-control'
 
 export const useEstadisticasStore = defineStore('estadisticas', {
   state: () => ({
@@ -126,16 +128,21 @@ export const useEstadisticasStore = defineStore('estadisticas', {
       } else {
         this.setCurrentDateFilter(null)
       }
-      await Promise.all([
-        this.fetchModuloComercio(filter),
-        this.fetchModuloObras(filter),
-        this.fetchModuloTurnos(filter),
-        this.fetchModuloRecaudaciones(filter),
-        this.fetchModuloCombustible(filter),
-        this.fetchModuloAbiertoAnual(filter),
-        this.fetchModuloIndices(),
-        this.fetchEstadisticasUsuarios(),
-      ])
+      // Cada módulo se pide solo si el usuario tiene el permiso de lectura que exige el backend;
+      // así el tablero no dispara pedidos que van a volver 403.
+      const userStore = useUserStore()
+      const puede = (...permisos) => permisos.some((permiso) => userHasPermission(userStore, permiso))
+      const tareas = []
+      if (puede('habilitaciones.read')) tareas.push(this.fetchModuloComercio(filter))
+      if (puede('hacienda.obras.read')) tareas.push(this.fetchModuloObras(filter))
+      if (puede('turnos.read')) tareas.push(this.fetchModuloTurnos(filter))
+      if (puede('pagosDobles.read')) tareas.push(this.fetchModuloRecaudaciones(filter))
+      if (puede('compras.vales.read')) tareas.push(this.fetchModuloCombustible(filter))
+      if (puede('abiertoAnual.read')) tareas.push(this.fetchModuloAbiertoAnual(filter))
+      if (puede('hacienda.indices.read')) tareas.push(this.fetchModuloIndices())
+      if (puede('users.read', 'users.manage')) tareas.push(this.fetchEstadisticasUsuarios().catch(() => {}))
+      if (!tareas.length) this.setLoading(false)
+      await Promise.all(tareas)
     },
 
     async fetchModuloComercio({ startDate, endDate } = {}) {

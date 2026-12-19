@@ -133,7 +133,7 @@
 <script setup>
 definePageMeta({
   middleware: ['authenticated', 'require-admin'],
-  permissions: ['dashboard.read'],
+  permissions: ['dashboard.read', 'compras.dashboard'],
 })
 useHead({ title: 'Dashboard Admin - Hacienda Villa Gesell' })
 </script>
@@ -177,11 +177,7 @@ export default {
       return useHabilitacionesStore().all || []
     },
     adminMaster() {
-      const user = useUserStore()
-      const permissions = user.permissions || []
-      return ['admin', 'master', 'true'].includes(String(user.admin)) ||
-        permissions.includes('*') ||
-        permissions.includes('dashboard.read')
+      return this.$can('dashboard.read') || this.$can('compras.dashboard')
     }
   },
   mounted() {
@@ -195,8 +191,9 @@ export default {
         this.error = 'Error al cargar las estadísticas. Verifique la conexión con el servidor.'
         console.error('Error cargando estadísticas:', err)
       })
-      useVehiculosStore().getAll().catch(() => {})
-      useHabilitacionesStore().getAll().catch(() => {})
+      // Solo se piden los listados que el usuario puede leer (evita 403 en el tablero)
+      if (this.$can('compras.vehiculos.manage')) useVehiculosStore().getAll().catch(() => {})
+      if (this.$can('habilitaciones.read')) useHabilitacionesStore().getAll().catch(() => {})
     },
     actualizarDatos() {
       this.cargarDatos()

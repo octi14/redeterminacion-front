@@ -1473,8 +1473,8 @@ export default {
   // Obtener estadísticas de usuarios desde endpoint no declarado
   getEstadisticasUsuarios: async (axios) => {
     try {
-      // Hacer petición directa al endpoint de usuarios que no está declarado en axios
-      const response = await axios.$get('https://redeterminacion-back.herokuapp.com/users')
+      // Ruta relativa: usa el backend configurado (apiBase), no una URL fija de producción
+      const response = await axios.$get('/users')
       const usuarios = Array.isArray(response) ? response : (response.data || [])
 
 

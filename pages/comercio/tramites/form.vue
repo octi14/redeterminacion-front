@@ -75,7 +75,7 @@
         <b-row>
         <b-col lg="6">
             <b-form-group label="Nombre *" label-for="nombreSolicitante">
-              <b-form-input id="nombreSolicitante" v-model="solicitante.nombre" @blur="$v.solicitante.nombre.$touch()"></b-form-input>
+              <b-form-input id="nombreSolicitante" maxlength="100" v-model="solicitante.nombre" @blur="$v.solicitante.nombre.$touch()"></b-form-input>
               <div v-if="$v.solicitante.nombre.$error" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> El Nombre no puede estar vacío.
               </div>
@@ -83,7 +83,7 @@
           </b-col>
           <b-col lg="6">
             <b-form-group label="Apellido *" label-for="apellidoSolicitante" >
-              <b-form-input id="apellidoSolicitante" v-model="solicitante.apellido" @blur="$v.solicitante.apellido.$touch()"></b-form-input>
+              <b-form-input id="apellidoSolicitante" maxlength="100" v-model="solicitante.apellido" @blur="$v.solicitante.apellido.$touch()"></b-form-input>
               <div v-if="$v.solicitante.apellido.$error" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> El Apellido no puede estar vacío.
               </div>
@@ -103,7 +103,7 @@
             <b-form-group label="CUIT *" label-for="cuit" >
               <b-form-input id="cuit" v-model="solicitante.cuit" inputmode="numeric" @blur="$v.solicitante.cuit.$touch()"></b-form-input>
               <div v-if="$v.solicitante.cuit.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un CUIT válido: entre 10 y 12 números, sin letras.
+                <i class="bi bi-exclamation-octagon text-danger"></i> Introducí un CUIT válido: 11 números, sin letras. Revisá que no falte ni sobre ninguno.
               </div>
             </b-form-group>
           </b-col>
@@ -112,10 +112,10 @@
           <template #label>
             Razón Social <i>(completar sólo si se trata de una Persona Jurídica)</i>
           </template>
-          <b-form-input id="razon-social" v-model="solicitante.razonSocial" ></b-form-input>
+          <b-form-input id="razon-social" maxlength="150" v-model="solicitante.razonSocial" ></b-form-input>
         </b-form-group>
         <b-form-group label="Domicilio Real y/o Legal *" label-for="domicilio-real" >
-          <b-form-input id="domicilio-real" v-model="solicitante.domicilioReal" @blur="$v.solicitante.domicilioReal.$touch()"></b-form-input>
+          <b-form-input id="domicilio-real" maxlength="200" v-model="solicitante.domicilioReal" @blur="$v.solicitante.domicilioReal.$touch()"></b-form-input>
           <div v-if="$v.solicitante.domicilioReal.$error" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> El Domicilio Real y/o Legal no puede estar vacío.
           </div>
@@ -141,7 +141,7 @@
         <b-row>
           <b-col lg="6">
             <b-form-group label="Localidad *" label-for="localidadSolicitante" >
-              <b-form-input id="localidadSolicitante" v-model="solicitante.localidad" @blur="$v.solicitante.localidad.$touch()"></b-form-input>
+              <b-form-input id="localidadSolicitante" maxlength="100" v-model="solicitante.localidad" @blur="$v.solicitante.localidad.$touch()"></b-form-input>
               <div v-if="$v.solicitante.localidad.$error" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> La localidad no puede estar vacía.
               </div>
@@ -162,15 +162,15 @@
           </b-col>
         </b-row>
         <b-form-group label="Correo Electrónico *" label-for="mail" >
-          <b-form-input id="mail" v-model="solicitante.mail" @blur="$v.solicitante.mail.$touch()"></b-form-input>
+          <b-form-input id="mail" maxlength="150" v-model="solicitante.mail" @blur="$v.solicitante.mail.$touch()"></b-form-input>
           <div v-if="$v.solicitante.mail.$error" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> Debe introducir un email válido. Ejemplo: nombre@dominio.com
           </div>
         </b-form-group>
-        <b-form-group label="Repita el Correo Electrónico *" label-for="mail" >
-          <b-form-input id="mail" v-model="solicitante.mail2" @blur="$v.solicitante.mail2.$touch()"></b-form-input>
+        <b-form-group label="Repita el Correo Electrónico *" label-for="mail2" >
+          <b-form-input id="mail2" maxlength="150" v-model="solicitante.mail2" @blur="$v.solicitante.mail2.$touch()"></b-form-input>
           <div v-if="$v.solicitante.mail2.$error" class="validation-error">
-            <i class="bi bi-exclamation-octagon text-danger"></i> Los correos deben coincidir.
+            <i class="bi bi-exclamation-octagon text-danger"></i> {{ $v.solicitante.mail2.email.$invalid ? 'Debe introducir un email válido. Ejemplo: nombre@dominio.com' : 'Los correos deben coincidir.' }}
           </div>
         </b-form-group>
         <b-form-group label="Seleccioná el caso que corresponda *" label-for="esPropietario" v-if="solicitante.tipoSolicitud=='Baja'">
@@ -199,7 +199,11 @@
       <fieldset v-if="solicitante.esApoderado === 'true'">
           <p>En este campo deberás cargar <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">la <a href="https://drive.google.com/file/d/1m5ouibBL4sWokhkSR5keTjbUVo-I4TOU/view" target="_blank" class="external-link">Planilla de autorización de trámite</a> o </span>el Poder autorizado por escribano que te indicamos que completes previamente.</p>
           <b-form-group v-if="solicitante.esApoderado === 'true'" :label="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento') ? 'Planilla de autorización de trámite *' : 'Poder Autorizado por Escribano *'">
-          <b-form-file id="documentos.planillaAutorizacion.contenido" v-model="documentos.planillaAutorizacion.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('planillaAutorizacion')" @change="checkDocumentSize('planillaAutorizacion', $event)" @update:model-value="clearFormFieldState('planillaAutorizacion')"></b-form-file>
+          <div class="campo-archivo">
+            <b-form-file id="documentos.planillaAutorizacion.contenido" v-model="documentos.planillaAutorizacion.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('planillaAutorizacion')" @change="checkDocumentSize('planillaAutorizacion', $event)" @update:model-value="clearFormFieldState('planillaAutorizacion')"></b-form-file>
+            <b-button v-if="documentos.planillaAutorizacion.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('planillaAutorizacion')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="planillaAutorizacion" hidden></span>
           <div v-if="$v.documentos.planillaAutorizacion.contenido.$error || fileTooLargeError.planillaAutorizacion" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.planillaAutorizacion || 'Debe seleccionar un archivo.' }}
           </div>
@@ -212,7 +216,11 @@
         <b-row>
           <b-col lg="6">
             <b-form-group label="DNI del titular anterior (Frente) *">
-              <b-form-file id="documentos.dniAnteriorFrente.contenido" v-model="documentos.dniAnteriorFrente.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('dniAnteriorFrente')" @change="checkDocumentSize('dniAnteriorFrente', $event)" @update:model-value="clearFormFieldState('dniAnteriorFrente')"></b-form-file>
+              <div class="campo-archivo">
+            <b-form-file id="documentos.dniAnteriorFrente.contenido" v-model="documentos.dniAnteriorFrente.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('dniAnteriorFrente')" @change="checkDocumentSize('dniAnteriorFrente', $event)" @update:model-value="clearFormFieldState('dniAnteriorFrente')"></b-form-file>
+            <b-button v-if="documentos.dniAnteriorFrente.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('dniAnteriorFrente')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="dniAnteriorFrente" hidden></span>
               <div v-if="$v.documentos.dniAnteriorFrente.contenido.$error || fileTooLargeError.dniAnteriorFrente" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.dniAnteriorFrente || 'Debe seleccionar un archivo.' }}
               </div>
@@ -220,7 +228,11 @@
           </b-col>
           <b-col lg="6">
             <b-form-group label="DNI del titular anterior (Dorso) *">
-              <b-form-file id="documentos.dniAnteriorDorso.contenido" v-model="documentos.dniAnteriorDorso.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('dniAnteriorDorso')" @change="checkDocumentSize('dniAnteriorDorso', $event)" @update:model-value="clearFormFieldState('dniAnteriorDorso')"></b-form-file>
+              <div class="campo-archivo">
+            <b-form-file id="documentos.dniAnteriorDorso.contenido" v-model="documentos.dniAnteriorDorso.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('dniAnteriorDorso')" @change="checkDocumentSize('dniAnteriorDorso', $event)" @update:model-value="clearFormFieldState('dniAnteriorDorso')"></b-form-file>
+            <b-button v-if="documentos.dniAnteriorDorso.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('dniAnteriorDorso')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="dniAnteriorDorso" hidden></span>
               <div v-if="$v.documentos.dniAnteriorDorso.contenido.$error || fileTooLargeError.dniAnteriorDorso" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.dniAnteriorDorso || 'Debe seleccionar un archivo.' }}
               </div>
@@ -233,7 +245,11 @@
               <template #label>
                 Constancia de Conformidad de Cambio de Titularidad * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('CertificadoCambioTitular')" @keydown.enter.stop.prevent="openPopup('CertificadoCambioTitular')"></i>
               </template>
-              <b-form-file id="documentos.constanciaCambioTitular.contenido" v-model="documentos.constanciaCambioTitular.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('constanciaCambioTitular')" @change="checkDocumentSize('constanciaCambioTitular', $event)" @update:model-value="clearFormFieldState('constanciaCambioTitular')"></b-form-file>
+              <div class="campo-archivo">
+            <b-form-file id="documentos.constanciaCambioTitular.contenido" v-model="documentos.constanciaCambioTitular.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('constanciaCambioTitular')" @change="checkDocumentSize('constanciaCambioTitular', $event)" @update:model-value="clearFormFieldState('constanciaCambioTitular')"></b-form-file>
+            <b-button v-if="documentos.constanciaCambioTitular.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('constanciaCambioTitular')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="constanciaCambioTitular" hidden></span>
               <div v-if="$v.documentos.constanciaCambioTitular.contenido.$error || fileTooLargeError.constanciaCambioTitular" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaCambioTitular || 'Debe seleccionar un archivo.' }}
               </div>
@@ -249,7 +265,7 @@
         <b-row v-if="solicitante.tipoSolicitud == 'Baja' || solicitante.tipoSolicitud == 'Cambio de Titular' || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
           <b-col lg="12" md="12">
             <b-form-group label="Nro de Legajo *" label-for="nroLegajo" >
-                <b-form-input id="nroLegajo" v-model="nroLegajo" no-wheel @blur="$v.nroLegajo.$touch()"></b-form-input>
+                <b-form-input id="nroLegajo" maxlength="12" v-model="nroLegajo" no-wheel @blur="$v.nroLegajo.$touch()"></b-form-input>
               <div v-if="$v.nroLegajo.$error" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> El nro de legajo no puede estar vacío y debe contener solo números (sin letras ni barras).
               </div>
@@ -290,7 +306,7 @@
           <b-col lg="12" md="12">
           <div v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')  || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
             <b-form-group label="Describí brevemente la actividad a realizar (En caso de no encontrar un rubro que represente con precisión la misma)" label-for="nombre-fantasia" >
-              <b-form-textarea id="descripcionRubro" v-model="inmueble.descripcionRubro">
+              <b-form-textarea id="descripcionRubro" maxlength="1000" v-model="inmueble.descripcionRubro">
               </b-form-textarea>
             </b-form-group>
           </div></b-col>
@@ -298,7 +314,7 @@
         <b-row>
           <b-col lg="8" md="12">
             <b-form-group label="Calle *" label-for="direccion-inmueble-calle" >
-              <b-form-input id="direccion-inmueble-calle" v-model="inmueble.calle" @blur="$v.inmueble.calle.$touch()"></b-form-input>
+              <b-form-input id="direccion-inmueble-calle" maxlength="150" v-model="inmueble.calle" @blur="$v.inmueble.calle.$touch()"></b-form-input>
               <div v-if="$v.inmueble.calle.$error" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> La calle no puede estar vacía.
               </div>
@@ -309,20 +325,20 @@
               <template #label>
                 <span class="rubro-label">Número * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('NroInmueble')" @keydown.enter.stop.prevent="openPopup('NroInmueble')"></i></span>
               </template>
-              <b-form-input id="direccion-inmbueble-nro" v-model="inmueble.nro" @blur="$v.inmueble.nro.$touch()"></b-form-input>
+              <b-form-input id="direccion-inmbueble-nro" maxlength="6" inputmode="numeric" v-model="inmueble.nro" @blur="$v.inmueble.nro.$touch()"></b-form-input>
               <div v-if="$v.inmueble.nro.$error" class="validation-error">
-                <i class="bi bi-exclamation-octagon text-danger"></i> El número no puede estar vacío, contener letras ni caracteres especiales.
+                <i class="bi bi-exclamation-octagon text-danger"></i> El número no puede estar vacío ni tener letras, decimales o caracteres especiales.
               </div>
             </b-form-group>
           </b-col>
           <b-col lg="2" md="6">
             <b-form-group label="Nro. de Local" label-for="direccion-inmueble-calle2" >
-              <b-form-input id="direccion-inmueble-calle2" v-model="inmueble.nroLocal" placeholder="Ej. 2/A" ></b-form-input>
+              <b-form-input id="direccion-inmueble-calle2" maxlength="20" v-model="inmueble.nroLocal" placeholder="Ej. 2/A" ></b-form-input>
             </b-form-group>
           </b-col>
         </b-row>
         <b-form-group label="Nombre de Fantasía (En caso de que lo posea)" label-for="nombre-fantasia" >
-          <b-form-input id="nombre-fantasia" v-model="inmueble.nombreFantasia"></b-form-input>
+          <b-form-input id="nombre-fantasia" maxlength="150" v-model="inmueble.nombreFantasia"></b-form-input>
         </b-form-group>
       <fieldset  v-if="isHoteleria && (((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento'))" key="rubro-h">
         <h5>Servicios exclusivos del rubro {{inmueble.rubro}} *</h5>
@@ -337,7 +353,7 @@
           </div>
         </b-form-group>
         <b-form-group v-if="inmueble.serviciosHoteleria[11].value === true" label="Contanos que otros servicios brinda tu establecimiento: " label-for="otrosServicios" >
-          <b-form-textarea id="otrosServicios" v-model="inmueble.otrosServicios" rows="2" max-rows="4" @blur="$v.inmueble.otrosServicios.$touch()"></b-form-textarea>
+          <b-form-textarea id="otrosServicios" maxlength="1000" v-model="inmueble.otrosServicios" rows="2" max-rows="4" @blur="$v.inmueble.otrosServicios.$touch()"></b-form-textarea>
           <div v-if="$v.inmueble.otrosServicios.$error" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> Debe completar este campo, o desmarcar la casilla "Otros".
           </div>
@@ -347,9 +363,13 @@
           <template #label>
             <span class="rubro-label">Croquis <i>(en casos en que hay más de una parcela para uso de la actividad comercial y las mismas no se hallan reunidas por plano de mensura y unificación o reunidas de oficio)</i></span>
           </template>
-          <b-form-file v-model="documentos.croquis.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('croquis')"
+          <div class="campo-archivo">
+            <b-form-file v-model="documentos.croquis.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('croquis')"
           @change="checkDocumentSize('croquis', $event)"
           @update:model-value="clearFormFieldState('croquis')"></b-form-file>
+            <b-button v-if="documentos.croquis.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('croquis')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="croquis" hidden></span>
           <div v-if="fileTooLargeError.croquis" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.croquis }}
           </div>
@@ -358,9 +378,13 @@
           <template #label>
             <span class="rubro-label">Croquis <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')">*</span></span>
           </template>
-          <b-form-file v-model="documentos.croquis.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('croquis')"
+          <div class="campo-archivo">
+            <b-form-file v-model="documentos.croquis.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('croquis')"
           @change="checkDocumentSize('croquis', $event)"
           @update:model-value="clearFormFieldState('croquis')"></b-form-file>
+            <b-button v-if="documentos.croquis.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('croquis')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="croquis" hidden></span>
           <div v-if="$v.documentos.croquis.contenido.$error || fileTooLargeError.croquis" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.croquis || 'Debe seleccionar un archivo.' }}
           </div>
@@ -443,10 +467,14 @@
         <b-row>
           <b-col lg="6">
             <b-form-group label="DNI (Frente) *">
-              <b-form-file v-model="documentos.dniFrente.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"
+              <div class="campo-archivo">
+            <b-form-file v-model="documentos.dniFrente.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"
                 :state="getFormFieldState('dniFrente')"
                 @change="handleDocumentUpdate('dniFrente'); checkDocumentSize('dniFrente', $event)"
                 @update:model-value="clearFormFieldState('dniFrente')"></b-form-file>
+            <b-button v-if="documentos.dniFrente.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('dniFrente')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="dniFrente" hidden></span>
               <div v-if="$v.documentos.dniFrente.contenido.$error || fileTooLargeError.dniFrente" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.dniFrente || 'Debe seleccionar un archivo.' }}
               </div>
@@ -454,10 +482,14 @@
           </b-col>
           <b-col lg="6">
             <b-form-group label="DNI (Dorso) *">
-              <b-form-file v-model="documentos.dniDorso.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+              <div class="campo-archivo">
+            <b-form-file v-model="documentos.dniDorso.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
               accept=".pdf, image/*"  :state="getFormFieldState('dniDorso')"
               @change="handleDocumentUpdate('dniDorso'); checkDocumentSize('dniDorso', $event)"
               @update:model-value="clearFormFieldState('dniDorso')"></b-form-file>
+            <b-button v-if="documentos.dniDorso.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('dniDorso')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="dniDorso" hidden></span>
               <div v-if="$v.documentos.dniDorso.contenido.$error || fileTooLargeError.dniDorso" class="validation-error">
                 <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.dniDorso || 'Debe seleccionar un archivo.' }}
               </div>
@@ -468,10 +500,14 @@
           <template #label>
             <span class="rubro-label">Constancia de CUIT actualizada / Inscripción a AFIP * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaCUIT')" @keydown.enter.stop.prevent="openPopup('ConstanciaCUIT')"></i></span>
           </template>
-          <b-form-file id="constanciaCuit" v-model="documentos.constanciaCuit.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+          <div class="campo-archivo">
+            <b-form-file id="constanciaCuit" v-model="documentos.constanciaCuit.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
           accept=".pdf, image/*"  :state="getFormFieldState('constanciaCuit')"
           @change="handleDocumentUpdate('constanciaCuit'); checkDocumentSize('constanciaCuit', $event)"
           @update:model-value="clearFormFieldState('constanciaCuit')"></b-form-file>
+            <b-button v-if="documentos.constanciaCuit.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('constanciaCuit')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="constanciaCuit" hidden></span>
           <div v-if="$v.documentos.constanciaCuit.contenido.$error || fileTooLargeError.constanciaCuit" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaCuit || 'Debe seleccionar un archivo.' }}
           </div>
@@ -480,9 +516,13 @@
           <template #label>
             <span class="rubro-label">Constancia de inscripción a Ingresos Brutos * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaIngresosBrutos')" @keydown.enter.stop.prevent="openPopup('ConstanciaIngresosBrutos')"></i></span>
           </template>
-          <b-form-file id="constanciaIngresosBrutos" v-model="documentos.constanciaIngresosBrutos.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('constanciaIngresosBrutos')"
+          <div class="campo-archivo">
+            <b-form-file id="constanciaIngresosBrutos" v-model="documentos.constanciaIngresosBrutos.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('constanciaIngresosBrutos')"
           @change="handleDocumentUpdate('constanciaIngresosBrutos'); checkDocumentSize('constanciaIngresosBrutos', $event)"
           @update:model-value="clearFormFieldState('constanciaIngresosBrutos')"></b-form-file>
+            <b-button v-if="documentos.constanciaIngresosBrutos.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('constanciaIngresosBrutos')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="constanciaIngresosBrutos" hidden></span>
           <div v-if="$v.documentos.constanciaIngresosBrutos.contenido.$error || fileTooLargeError.constanciaIngresosBrutos" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaIngresosBrutos || 'Debe seleccionar un archivo.' }}
           </div>
@@ -491,10 +531,14 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Ingresos Brutos <span v-if="solicitante.esTitular || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">* </span><i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaIB')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaIB')"></i></span>
           </template>
-          <b-form-file id="libreDeudaIB" v-model="documentos.libreDeudaIB.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaIB" v-model="documentos.libreDeudaIB.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
           accept=".pdf, image/*"  :state="getFormFieldState('libreDeudaIB')"
           @change="handleDocumentUpdate('libreDeudaIB'); checkDocumentSize('libreDeudaIB', $event)"
           @update:model-value="clearFormFieldState('libreDeudaIB')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaIB.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaIB')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaIB" hidden></span>
           <div v-if="$v.documentos.libreDeudaIB.contenido.$error || fileTooLargeError.libreDeudaIB" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaIB || 'Debe seleccionar un archivo.' }}
           </div>
@@ -503,10 +547,14 @@
           <template #label>
             <span class="rubro-label">Constancia de inscripción de AFIP <span v-if="solicitante.esTitular || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">* </span></span>
           </template>
-          <b-form-file id="constanciaAFIP" v-model="documentos.constanciaAFIP.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+          <div class="campo-archivo">
+            <b-form-file id="constanciaAFIP" v-model="documentos.constanciaAFIP.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
           accept=".pdf, image/*"  :state="getFormFieldState('constanciaAFIP')"
           @change="handleDocumentUpdate('constanciaAFIP'); checkDocumentSize('constanciaAFIP', $event)"
           @update:model-value="clearFormFieldState('constanciaAFIP')"></b-form-file>
+            <b-button v-if="documentos.constanciaAFIP.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('constanciaAFIP')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="constanciaAFIP" hidden></span>
           <div v-if="$v.documentos.constanciaAFIP.contenido.$error || fileTooLargeError.constanciaAFIP" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.constanciaAFIP || 'Debe seleccionar un archivo.' }}
           </div>
@@ -515,9 +563,13 @@
           <template #label>
             <span class="rubro-label">Certificado de domicilio Ingresos Brutos * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('certificadoDomicilio')" @keydown.enter.stop.prevent="openPopup('certificadoDomicilio')"></i></span>
           </template>
-          <b-form-file id="certificadoDomicilio" v-model="documentos.certificadoDomicilio.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('certificadoDomicilio')"
+          <div class="campo-archivo">
+            <b-form-file id="certificadoDomicilio" v-model="documentos.certificadoDomicilio.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('certificadoDomicilio')"
           @change="handleDocumentUpdate('certificadoDomicilio'); checkDocumentSize('certificadoDomicilio', $event)"
           @update:model-value="clearFormFieldState('certificadoDomicilio')"></b-form-file>
+            <b-button v-if="documentos.certificadoDomicilio.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('certificadoDomicilio')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="certificadoDomicilio" hidden></span>
           <div v-if="$v.documentos.certificadoDomicilio.contenido.$error || fileTooLargeError.certificadoDomicilio" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.certificadoDomicilio || 'Debe seleccionar un archivo.' }}
           </div>
@@ -526,10 +578,14 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Tasa de Inspección de Seguridad e Higiene. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')"></i></span>
           </template>
-          <b-form-file id="libreDeudaSegHig" v-model="documentos.libreDeudaSegHig.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaSegHig" v-model="documentos.libreDeudaSegHig.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
           accept=".pdf, image/*"  :state="getFormFieldState('libreDeudaSegHig')"
           @change="handleDocumentUpdate('libreDeudaSegHig'); checkDocumentSize('libreDeudaSegHig', $event)"
           @update:model-value="clearFormFieldState('libreDeudaSegHig')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaSegHig.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaSegHig')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaSegHig" hidden></span>
           <div v-if="$v.documentos.libreDeudaSegHig.contenido.$error || fileTooLargeError.libreDeudaSegHig" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaSegHig || 'Debe seleccionar un archivo.' }}
           </div>
@@ -538,9 +594,13 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Tasa por Servicios Urbanos <i>(o última factura de pago que indique que la Tasa municipal no registra deuda)</i>. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeuda')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeuda')"></i></span>
           </template>
-          <b-form-file id="libreDeudaUrbana" v-model="documentos.libreDeudaUrbana.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('libreDeudaUrbana')"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaUrbana" v-model="documentos.libreDeudaUrbana.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('libreDeudaUrbana')"
           @change="handleDocumentUpdate('libreDeudaUrbana'); checkDocumentSize('libreDeudaUrbana', $event)"
           @update:model-value="clearFormFieldState('libreDeudaUrbana')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaUrbana.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaUrbana')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaUrbana" hidden></span>
           <div v-if="$v.documentos.libreDeudaUrbana.contenido.$error || fileTooLargeError.libreDeudaUrbana" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaUrbana || 'Debe seleccionar un archivo.' }}
           </div>
@@ -548,12 +608,16 @@
         <b-form-group v-if="solicitante.tipoSolicitud != 'Reempadronamiento'">
           <template #label>
             <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular') || (solicitante.tipoSolicitud == 'Renovación')"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'">Escritura traslativa de Dominio del inmueble /</span> Contrato de locación / Otro. <span v-if="solicitante.tipoSolicitud != 'Reempadronamiento'">*</span><i v-else>(Sólo en caso que presente modificaciones desde la fecha en que se extendió el certificado de habilitación original)</i></span>
-            <span v-if="solicitante.tipoSolicitud=='Baja'"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'"> Escritura traslativa de Dominio del inmueble / </span>Contrato de locación / Boleto de Compraventa. <span v-if="!solicitante.esTitular && solicitante.esPropietario">* </span></span>
+            <span v-if="solicitante.tipoSolicitud=='Baja'"><span v-if="solicitante.tipoSolicitud != 'Renovación' && solicitante.tipoSolicitud != 'Reempadronamiento'"> Escritura traslativa de Dominio del inmueble / </span>Contrato de locación / Boleto de Compraventa. <span v-if="solicitante.esPropietario">* </span></span>
           </template>
-          <b-form-file id="tituloPropiedad" v-model="documentos.tituloPropiedad.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
+          <div class="campo-archivo">
+            <b-form-file id="tituloPropiedad" v-model="documentos.tituloPropiedad.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar"
           accept=".pdf, image/*"  :state="getFormFieldState('tituloPropiedad')"
           @change="handleDocumentUpdate('tituloPropiedad'); checkDocumentSize('tituloPropiedad', $event)"
           @update:model-value="clearFormFieldState('tituloPropiedad')"></b-form-file>
+            <b-button v-if="documentos.tituloPropiedad.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('tituloPropiedad')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="tituloPropiedad" hidden></span>
           <div v-if="$v.documentos.tituloPropiedad.contenido.$error || fileTooLargeError.tituloPropiedad" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.tituloPropiedad || 'Debe seleccionar un archivo.' }}
           </div>
@@ -571,9 +635,13 @@
           <template #label>
             <span class="rubro-label">Plano o Informe técnico <span v-if="((solicitante.tipoSolicitud == 'Habilitación' || solicitante.tipoSolicitud == 'Cambio de Domicilio') || solicitante.tipoSolicitud == 'Cambio de Titular')">. *</span><span v-if="(solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')"><i>(En caso de continuar en trámite)</i>.</span> <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('plano')" @keydown.enter.stop.prevent="openPopup('plano')"></i></span>
           </template>
-          <b-form-file id="plano" v-model="documentos.plano.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('plano')"
+          <div class="campo-archivo">
+            <b-form-file id="plano" v-model="documentos.plano.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('plano')"
           @change="handleDocumentUpdate('plano'); checkDocumentSize('plano', $event)"
           @update:model-value="clearFormFieldState('plano')"></b-form-file>
+            <b-button v-if="documentos.plano.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('plano')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="plano" hidden></span>
           <div v-if="$v.documentos.plano.contenido.$error || fileTooLargeError.plano" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.plano || 'Debe seleccionar un archivo.' }}
           </div>
@@ -582,9 +650,13 @@
           <template #label>
             <span class="rubro-label">Declaración Jurada - Metros Establecimiento Habilitado *<i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('decJurada')" @keydown.enter.stop.prevent="openPopup('decJurada')"></i></span>
           </template>
-          <b-form-file id="decJurada" v-model="documentos.decJurada.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('decJurada')"
+          <div class="campo-archivo">
+            <b-form-file id="decJurada" v-model="documentos.decJurada.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('decJurada')"
           @change="handleDocumentUpdate('decJurada'); checkDocumentSize('decJurada', $event)"
           @update:model-value="clearFormFieldState('decJurada')"></b-form-file>
+            <b-button v-if="documentos.decJurada.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('decJurada')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="decJurada" hidden></span>
           <div v-if="$v.documentos.decJurada.contenido.$error || fileTooLargeError.decJurada" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.decJurada || 'Debe seleccionar un archivo.' }}
           </div>
@@ -604,11 +676,15 @@
         <b-form-group label="CUIT de la Persona Jurídica *" label-for="cuitPersonaJuridica">
           <b-form-input id="cuitPersonaJuridica" v-model="solicitante.cuitPersonaJuridica" inputmode="numeric" @blur="$v.solicitante.cuitPersonaJuridica.$touch()"></b-form-input>
           <div v-if="$v.solicitante.cuitPersonaJuridica.$error" class="validation-error">
-            <i class="bi bi-exclamation-octagon text-danger"></i> Introduce un CUIT válido: entre 10 y 12 números, sin letras.
+            <i class="bi bi-exclamation-octagon text-danger"></i> Introducí un CUIT válido: 11 números, sin letras. Revisá que no falte ni sobre ninguno.
           </div>
         </b-form-group>
         <b-form-group label="Acta de Constitución de Persona Jurídica *" label-for="actaPersonaJuridica">
-          <b-form-file id="actaPersonaJuridica" v-model="documentos.actaPersonaJuridica.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('actaPersonaJuridica')" @change="handleDocumentUpdate('actaPersonaJuridica'); checkDocumentSize('actaPersonaJuridica', $event)" @update:model-value="clearFormFieldState('actaPersonaJuridica')"></b-form-file>
+          <div class="campo-archivo">
+            <b-form-file id="actaPersonaJuridica" v-model="documentos.actaPersonaJuridica.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('actaPersonaJuridica')" @change="handleDocumentUpdate('actaPersonaJuridica'); checkDocumentSize('actaPersonaJuridica', $event)" @update:model-value="clearFormFieldState('actaPersonaJuridica')"></b-form-file>
+            <b-button v-if="documentos.actaPersonaJuridica.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('actaPersonaJuridica')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="actaPersonaJuridica" hidden></span>
           <div v-if="$v.documentos.actaPersonaJuridica.contenido.$error || fileTooLargeError.actaPersonaJuridica" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.actaPersonaJuridica || 'Debe seleccionar un archivo.' }}
           </div>
@@ -617,9 +693,13 @@
           <template #label>
             <span class="actaDirectorio-label">Acta de Directorio Actualizada <i>(En caso que corresponda)</i> </span>
           </template>
-          <b-form-file id="actaDirectorio" v-model="documentos.actaDirectorio.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('actaDirectorio')"
+          <div class="campo-archivo">
+            <b-form-file id="actaDirectorio" v-model="documentos.actaDirectorio.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('actaDirectorio')"
           @change="handleDocumentUpdate('actaDirectorio'); checkDocumentSize('actaDirectorio', $event)"
           @update:model-value="clearFormFieldState('actaDirectorio')"></b-form-file>
+            <b-button v-if="documentos.actaDirectorio.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('actaDirectorio')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="actaDirectorio" hidden></span>
           <div v-if="fileTooLargeError.actaDirectorio" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.actaDirectorio }}
           </div>
@@ -679,7 +759,7 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> Por favor, revisá el formulario en busca de errores marcados en rojo.
           </div>
           <div v-if="archivosMuyPesados.length" class="validation-error">
-            <i class="bi bi-exclamation-octagon text-danger"></i> Estos archivos superan los {{ maxFileSize / 1024 / 1024 }}MB y hay que reemplazarlos por uno más liviano: {{ archivosMuyPesados.join(', ') }}.
+            <i class="bi bi-exclamation-octagon text-danger"></i> Estos archivos no se pueden enviar (formato no permitido o más de {{ maxFileSize / 1024 / 1024 }}MB) y hay que reemplazarlos: {{ archivosMuyPesados.join(', ') }}.
           </div>
           <div v-if="!captchaOk" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> Marcá la casilla "No soy un robot". Si ya la habías marcado y pasó un rato, volvé a marcarla.
@@ -965,6 +1045,21 @@
     const largo = quitarSeparadores(valor).length;
     return largo >= min && largo <= max;
   };
+  // CUIT / CUIL: 11 números y dígito verificador correcto.
+  const cuitValido = (valor) => {
+    if (!helpers.req(valor)) return true;
+    const digitos = quitarSeparadores(valor);
+    if (!/^\d{11}$/.test(digitos)) return false;
+    const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+    const suma = pesos.reduce((acc, peso, i) => acc + peso * Number(digitos[i]), 0);
+    const resto = 11 - (suma % 11);
+    const verificador = resto === 11 ? 0 : resto === 10 ? 9 : resto;
+    return verificador === Number(digitos[10]);
+  };
+  // Altura de la calle: número entero, sin decimales ni signos.
+  const enteroPositivo = (valor) => !helpers.req(valor) || /^\d{1,6}$/.test(String(valor));
+  const TIPOS_SOLICITUD = ['Habilitación', 'Baja', 'Renovación', 'Reempadronamiento', 'Cambio de Titular'];
+  const EXTENSIONES_PERMITIDAS = /\.(pdf|jpe?g|png|webp|heic|heif|gif)$/i;
   const dniOPasaporte = (valor) => {
     if (!helpers.req(valor)) return true;
     const limpio = quitarSeparadores(valor);
@@ -1006,13 +1101,13 @@
           nombre: { required },
           apellido: { required },
           dni: { required, dniOPasaporte },
-          cuit: { required, soloDigitos: soloDigitos(), cantidadDigitos: cantidadDigitos(10, 12) },
+          cuit: { required, soloDigitos: soloDigitos(), cuitValido },
           cuitPersonaJuridica: {
             requiredIf: requiredIf(function () {
               return this.solicitante.esPersonaJuridica === 'true'
             }),
             soloDigitos: soloDigitos(),
-            cantidadDigitos: cantidadDigitos(10, 12),
+            cuitValido,
           },
           domicilioReal: { required },
           telefono: { required, soloDigitos: soloDigitos(SEPARADORES_TELEFONO) },
@@ -1032,7 +1127,7 @@
           localidad: { required },
           rubro: { required },
           calle: { required },
-          nro: { required, numeric },
+          nro: { required, enteroPositivo },
           serviciosHoteleria: {
             requiredIfAtLeastOneChecked: function() {
               let alMenosUnoSeleccionado = false;
@@ -1334,6 +1429,8 @@
         showPopupPlano: false,
         showPopupDecJurada: false,
         showPopupFormOk: false,
+        // true desde el primer clic en «Enviar»; solo vuelve a false si el envío falla o se limpia el formulario
+        enviando: false,
         showPopupFormLoading: false,
         showPopupFormError: false,
         printing: false,
@@ -1343,15 +1440,9 @@
     computed: {
       tipoSolicitudSeleccionada: {
         get() {
-          //console.log("tipoSolicitudSeleccionada: " + this.$route.query.tramite);
-          this.tipoSolicitud = this.$route.query.tramite;
-          this.solicitante.tipoSolicitud = this.tipoSolicitud;
-          return this.tipoSolicitud;
+          return this.solicitante.tipoSolicitud;
         },
         set(value) {
-          // Este método se invoca cuando el usuario selecciona una opción en el <b-form-select>
-          // Si necesitas hacer algo cuando se selecciona una opción, puedes agregar lógica aquí
-          this.tipoSolicitud = value;
           this.solicitante.tipoSolicitud = value;
         }
       },
@@ -1516,12 +1607,25 @@
         return this.areAllFieldsComplete
           && !this.$v.$invalid
           && this.archivosMuyPesados.length === 0
-          && this.captchaOk;
+          && this.captchaOk
+          && !this.enviando;
       }
+    },
+    created() {
+      // El tipo llega por ?tramite=. Si falta o no es uno de los habilitados, queda Habilitación.
+      const pedido = this.$route.query.tramite;
+      this.solicitante.tipoSolicitud = TIPOS_SOLICITUD.includes(pedido) ? pedido : 'Habilitación';
     },
     mounted() {
       //ORDENAR listaRubros antes de mostrarla.
       this.listaRubros.sort((a, b) => a.nombre.localeCompare(b.nombre));
+      // Los campos de documento están dentro de componentes (b-form, b-card): el hook updated()
+      // de la página no se entera cuando aparecen o desaparecen, así que se mira el DOM.
+      const formulario = document.querySelector('[data-doc]')?.closest('form');
+      if (formulario && typeof MutationObserver !== 'undefined') {
+        this.observadorDocumentos = new MutationObserver(() => this.limpiarDocumentosOcultos());
+        this.observadorDocumentos.observe(formulario, { childList: true, subtree: true });
+      }
       // Se espera al script de reCAPTCHA: si todavía no cargó, llamar a grecaptcha rompe la página.
       this.cancelarEsperaCaptcha = cuandoRecaptchaListo(() => {
       if (!document.getElementById('captchaContainer')) return
@@ -1542,6 +1646,7 @@
     },
     beforeUnmount() {
       if (this.cancelarEsperaCaptcha) this.cancelarEsperaCaptcha()
+      if (this.observadorDocumentos) this.observadorDocumentos.disconnect()
     },
     watch: {
       'solicitante.dni'(v) { this.limpiarCampo(this.solicitante, 'dni', v) },
@@ -1790,6 +1895,8 @@
               console.log("ENVIANDO FORMULARIO ");
               let paso = 'inicio';
               let nroTramiteReservado = null;
+              if (this.enviando) return;
+              this.enviando = true;
               try {
 
               this.openPopup('FormLoading');
@@ -1909,6 +2016,7 @@
                   nroLegajo: this.nroLegajo,
                 },
               });
+              this.enviando = false;
               this.openPopup('FormError');
             }
           };
@@ -1947,6 +2055,7 @@
         }
       },
       onResetParams(){
+        this.enviando = false
         this.resetAllVuelidations()
         this.nroTramite = null
         this.solicitante.nombre = ''
@@ -2086,6 +2195,12 @@
           file = this.documentos[field].contenido
         }
 
+        if (file && !this.esArchivoPermitido(file)) {
+          this.fileTooLargeError[field] =
+            'Formato no permitido. El archivo tiene que ser un PDF o una imagen (JPG, PNG, WEBP, HEIC o GIF).'
+          return
+        }
+
         if (file && file.size > this.maxFileSize) {
           this.fileTooLargeError[field] =
             'Tu archivo pesa ' +
@@ -2096,6 +2211,31 @@
           return
         }
         this.fileTooLargeError[field] = null
+      },
+      esArchivoPermitido(file) {
+        const tipo = String(file.type || '').toLowerCase();
+        if (tipo) return tipo === 'application/pdf' || tipo.startsWith('image/');
+        // Algunos teléfonos no informan el tipo (HEIC): se decide por la extensión.
+        return EXTENSIONES_PERMITIDAS.test(file.name || '');
+      },
+      // Un campo de documento que deja de mostrarse (cambio de tipo de trámite, de rubro, de
+      // apoderado, etc.) pierde su archivo y su aviso: si no, bloquearía el envío sin que se
+      // vea por qué, o viajaría un documento que el trámite no pide.
+      limpiarDocumentosOcultos() {
+        if (!import.meta.client) return;
+        const visible = (campo) => !!document.querySelector('[data-doc="' + campo + '"]');
+        const campos = Object.keys(this.documentos);
+        if (!campos.some(visible)) return;
+        for (const campo of campos) {
+          if (visible(campo)) continue;
+          if (this.documentos[campo].contenido) this.documentos[campo].contenido = null;
+          if (this.fileTooLargeError[campo]) this.fileTooLargeError[campo] = null;
+        }
+      },
+      quitarArchivo(campo) {
+        this.documentos[campo].contenido = null;
+        this.fileTooLargeError[campo] = null;
+        if (this.$v.documentos[campo]?.contenido) this.$v.documentos[campo].contenido.$touch();
       },
       getFormFieldState(fieldName) {
         return this.formFieldStates[fieldName];
@@ -2599,5 +2739,11 @@
   .li-p{
     margin-bottom: 1rem;
   }
-  </style>
+  
+/* Campo de documento con el tacho para quitar el archivo cargado */
+.campo-archivo { display: flex; align-items: stretch; }
+.campo-archivo > :deep(:not(.btn-quitar-archivo)) { flex: 1 1 auto; min-width: 0; }
+.campo-archivo :deep(.btn-quitar-archivo) { flex: 0 0 auto; margin-left: -1px; padding: 0 0.75rem; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.campo-archivo:has(.btn-quitar-archivo) :deep(.form-control) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+</style>
 

@@ -69,7 +69,7 @@
       <!--Botones-->
       <div
         class="solicitud-quick-actions"
-        v-if="jefeComercio || (adminMaster && habilitacion && habilitacion.status != 'En revisión')"
+        v-if="jefeComercio || (adminSitio && habilitacion && habilitacion.status != 'En revisión')"
       >
         <b-button
           v-if="jefeComercio && habilitacion && habilitacion.status === 'Inspeccionado'"
@@ -107,7 +107,7 @@
           Rechazar solicitud
         </b-button>
         <b-button
-          v-if="adminMaster && habilitacion && habilitacion.status != 'En revisión'"
+          v-if="adminSitio && habilitacion && habilitacion.status != 'En revisión'"
           size="sm"
           variant="secondary"
           class="btn-4"
@@ -1050,6 +1050,10 @@ export default {
     },
     adminMaster(){
       return this.$can('habilitaciones.visibilidad')
+    },
+    // Solo el administrador del sitio (comodín '*': rol admin o legacy admin/master).
+    adminSitio(){
+      return this.$can('*')
     },
     jefeComercio(){
       return this.$can('habilitaciones.status')

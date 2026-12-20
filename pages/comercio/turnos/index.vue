@@ -527,7 +527,6 @@ export default {
                   await useTurnosStore().getOcupados()
                 }else{
                   if(status === "Esperando inspección" || status === "Prórroga 1" || status === "Prórroga 2" || status === "Inspeccionado"){
-                    await useTurnosStore().getSingle({ nroTramite })
                     this.showPopupAlready = true
                   }else{
                     this.showPopupNotAllowed = true

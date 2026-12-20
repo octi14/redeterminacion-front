@@ -371,11 +371,9 @@ export default {
               this.showPopupProrroga = true
               break
             case "Esperando inspección":
-              await useTurnosStore().getSingle({ nroTramite })
               this.showPopupAlready = true
               break
             case "Inspeccionado":
-              await useTurnosStore().getSingle({ nroTramite })
               this.showPopupInspected = true
               break
 

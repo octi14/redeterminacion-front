@@ -217,19 +217,6 @@
           </template>
 
           <div class="tab-content-informes">
-            <div class="row mb-4">
-              <div class="col-12">
-                <GraficoTramitesComercialesEneJul2026 :habilitaciones="habilitaciones || []" />
-              </div>
-            </div>
-
-            <!-- Gráfico Comparativo 2024 vs 2025 -->
-            <div class="row mb-4">
-              <div class="col-12">
-                <GraficoComparativo2024vs2025 :habilitaciones="habilitaciones || []" />
-              </div>
-            </div>
-
             <!-- Tabla de Trámites Comerciales 2025 -->
             <div class="row mb-4">
               <div class="col-12">
@@ -376,8 +363,6 @@ import CombustiblePorArea from '~/components/dashboard/CombustiblePorArea.vue'
 import EstadisticasPorPatente from '~/components/dashboard/EstadisticasPorPatente.vue'
 import ListaVehiculosPorArea from '~/components/dashboard/ListaVehiculosPorArea.vue'
 import TablaTramitesComerciales2025 from '~/components/dashboard/TablaTramitesComerciales2025.vue'
-import GraficoComparativo2024vs2025 from '~/components/dashboard/GraficoComparativo2024vs2025.vue'
-import GraficoTramitesComercialesEneJul2026 from '~/components/dashboard/GraficoTramitesComercialesEneJul2026.vue'
 
 export default {
   name: 'DashboardTabs',
@@ -389,9 +374,7 @@ export default {
     CombustiblePorArea,
     EstadisticasPorPatente,
     ListaVehiculosPorArea,
-    TablaTramitesComerciales2025,
-    GraficoComparativo2024vs2025,
-    GraficoTramitesComercialesEneJul2026
+    TablaTramitesComerciales2025
   },
   props: {
     modulos: {

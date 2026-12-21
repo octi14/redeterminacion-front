@@ -44,11 +44,11 @@
             <span>Legajo:</span>
             <b class="text-success ml-1">{{ habilitacion.nroLegajo || '—' }}</b>
           </div>
-        </div>        
+        </div>
         <div class="row justify-content-center mt-3" v-if="adminMaster">
           <div class="h5 d-flex align-items-center justify-content-center">
             <span>Visibilidad:</span>
-            <span :class="getStatusClass(habilitacion.status)" class="ml-2"> 
+            <span :class="getStatusClass(habilitacion.status)" class="ml-2">
               <i :class="visibleLocal ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
               <span v-if="visibleLocal">Visible</span>
               <span v-else>Invisible</span>
@@ -494,19 +494,28 @@
       </div>
     </template>
 
-    <!-- Botón Finalizar Revisión - Prominente y en su propia fila -->
-    <div class="text-center my-4" v-if="jefeComercio && habilitacion && habilitacion.status === 'En revisión'">
-      <b-button
-        @click="onFinalizarRevision"
-        variant="success"
-        class="px-4 py-2"
-        :disabled="!documentos || documentos === null"
-      >
-        <i v-if="documentos && documentos !== null" class="bi bi-check-circle-fill"></i>
-        <b-spinner v-else small class="mr-2"></b-spinner>
-        <span v-if="documentos && documentos !== null">Finalizar Revisión</span>
-        <span v-else>Esperando documentos...</span>
-      </b-button>
+    <!-- Botones Finalizar Revisión / Rechazar trámite -->
+    <div class="text-center my-4 px-3" v-if="jefeComercio && habilitacion && habilitacion.status === 'En revisión'">
+      <div class="revision-actions-row">
+        <b-button
+          @click="onFinalizarRevision"
+          variant="success"
+          class="px-3 px-md-4 py-2 revision-action-btn"
+          :disabled="!documentos || documentos === null"
+        >
+          <i v-if="documentos && documentos !== null" class="bi bi-check-circle-fill"></i>
+          <b-spinner v-else small class="mr-2"></b-spinner>
+          <span v-if="documentos && documentos !== null">Finalizar Revisión</span>
+          <span v-else>Esperando documentos...</span>
+        </b-button>
+        <b-button
+          variant="danger"
+          class="px-3 px-md-4 py-2 revision-action-btn"
+          @click="onRechazarPorOtroMotivo"
+        >
+          Rechazar por otro motivo
+        </b-button>
+      </div>
       <p v-if="!documentos || documentos === null" class="text-muted small mt-2">
         Los documentos se están cargando. El botón se habilitará cuando estén listos.
       </p>
@@ -543,11 +552,41 @@
             </ul>
           </div>
 
-          <!-- <p>Observaciones:  </p>
-          <b-form-textarea v-model="observaciones" required type="text" /> -->
+          <div v-if="mostrarSelectorMotivoRechazo" class="mt-3 text-start motivo-rechazo-datos">
+            <h6 class="text-danger mb-2"><b>Seleccioná el motivo de rechazo:</b></h6>
+            <div
+              v-for="(opcion, idx) in motivosRechazoDatosOpciones"
+              :key="opcion.value"
+              class="form-check mb-2"
+            >
+              <input
+                :id="'motivo-rechazo-' + idx"
+                v-model="motivoRechazoDatos"
+                class="form-check-input"
+                type="radio"
+                name="motivo-rechazo-datos"
+                :value="opcion.value"
+              >
+              <label class="form-check-label" :for="'motivo-rechazo-' + idx">
+                {{ opcion.text }}
+              </label>
+            </div>
+            <b-form-textarea
+              v-if="motivoRechazoDatos === 'Otros'"
+              v-model="motivoRechazoOtros"
+              rows="3"
+              maxlength="500"
+              placeholder="Indicá el motivo"
+              class="mt-2"
+            />
+          </div>
 
           <div class="text-center mt-3">
-            <b-button variant="danger" @click="onSendReject()" >
+            <b-button
+              variant="danger"
+              :disabled="mostrarSelectorMotivoRechazo && !motivoRechazoValido"
+              @click="onSendReject()"
+            >
                 Confirmar Rechazo
             </b-button>
           </div>
@@ -829,6 +868,21 @@
       </div>
     </BModal>
 
+    <!-- Modal para archivos HEIC -->
+    <BModal v-model="showHeicModal" header-bg-variant="warning" title="Archivo no compatible" title-class="text-light" no-footer centered>
+      <div class="text-center">
+        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+        <h5 class="my-3">Este archivo no pudo ser abierto desde el navegador</h5>
+        <p class="mb-4">El formato HEIC no es compatible con tu navegador.<br/> Podés descargar el archivo para visualizarlo en tu dispositivo.</p>
+        <b-button @click="downloadHeicFile" variant="success" class="mr-2 btn-download-heic">
+          <i class="bi bi-download"></i> Descargar
+        </b-button>
+        <b-button @click="showHeicModal = false" variant="secondary">
+          Cerrar
+        </b-button>
+      </div>
+    </BModal>
+
     <!--Modal revisión incompleta-->
     <BModal v-model="showRevisionIncompleta" no-footer :header-bg-variant="'warning'" centered>
       <template #header>
@@ -921,6 +975,9 @@ export default {
       nroExpediente2: null,
       alcance: null,
       showDocumentoModal: false,
+      showHeicModal: false,
+      currentDocumento: null,
+      currentNombreDocumento: null,
       DocumentoModalTitle: "",
       showRevisionIncompleta: false,
       showRechazoAutomatico: false,
@@ -931,9 +988,33 @@ export default {
       revisionDocumentos: {},
       rechazoAutomaticoMostrado: false,
       elementosIncorrectos: [],
+      motivoRechazoDatos: null,
+      motivoRechazoOtros: '',
+      rechazoPorOtroMotivo: false,
+      motivosRechazoDatosOpciones: [
+        { text: 'No es zona comercial', value: 'No es zona comercial' },
+        { text: 'Legajo activo', value: 'Legajo activo' },
+        { text: 'El comercio está clausurado', value: 'El comercio está clausurado' },
+        { text: 'Otros', value: 'Otros' },
+      ],
     }
   },
   computed: {
+    motivoRechazoDatosTexto() {
+      if (this.motivoRechazoDatos === 'Otros') {
+        return (this.motivoRechazoOtros || '').trim()
+      }
+      return this.motivoRechazoDatos || ''
+    },
+    motivoRechazoValido() {
+      if (!this.motivoRechazoDatos) return false
+      if (this.motivoRechazoDatos === 'Otros') return !!(this.motivoRechazoOtros || '').trim()
+      return true
+    },
+    mostrarSelectorMotivoRechazo() {
+      if (this.rechazoPorOtroMotivo) return true
+      return this.revisionSolicitante === 'incorrecto' || this.revisionInmueble === 'incorrecto'
+    },
     mostrarIconoAdvertencia() {
       if(this.habilitacion){
         const fechaCreacion = this.habilitacion.createdAt;
@@ -1416,24 +1497,45 @@ Si tiene dudas o necesita más información, por favor comuníquese con el Depar
       this.showPrevApprove = false
       // this.showApprove = true
     },
+    onRechazarPorOtroMotivo(){
+      this.abrirRechazo(true)
+    },
     onRechazarSolicitud(){
+      this.abrirRechazo(false)
+    },
+    abrirRechazo(porOtroMotivo){
+      this.rechazoPorOtroMotivo = !!porOtroMotivo
+      this.actualizarElementosIncorrectos()
+      this.motivoRechazoDatos = null
+      this.motivoRechazoOtros = ''
       this.showRejectPopup = true
     },
     async onSendReject(){
-      const observaciones = this.habilitacion.observaciones || " "
+      if (this.mostrarSelectorMotivoRechazo && !this.motivoRechazoValido) {
+        this.showToast('Seleccioná un motivo de rechazo para continuar.', { variant: 'warning' })
+        return
+      }
 
-      // Construir la lista de elementos incorrectos para las observaciones
+      const observaciones = this.habilitacion.observaciones || " "
+      const motivoTexto = this.motivoRechazoDatosTexto
+
       let elementosIncorrectosTexto = ''
       if (this.elementosIncorrectos && this.elementosIncorrectos.length > 0) {
         elementosIncorrectosTexto = `Elementos incorrectos: ${this.elementosIncorrectos.join(', ')}`
       }
 
+      const motivoObs = motivoTexto ? ` Motivo: ${motivoTexto}.` : ''
+
       const habilitacion = {
-        observaciones: observaciones + " - " + "Solicitud rechazada el " + new Date().toLocaleDateString() + ". " + elementosIncorrectosTexto,
+        observaciones: observaciones + " - " + "Solicitud rechazada el " + new Date().toLocaleDateString() + ". " + elementosIncorrectosTexto + motivoObs,
         status: 'Rechazada'
       }
       await this.updateHabilitacion(habilitacion)
-      this.registrarActividad('Rechazar Solicitud', 'Rechazado por: ' + observaciones, this.habilitacion.nroTramite)
+      this.registrarActividad(
+        'Rechazar Solicitud',
+        'Rechazado' + (motivoTexto ? ` - Motivo: ${motivoTexto}` : '') + (elementosIncorrectosTexto ? ` - ${elementosIncorrectosTexto}` : ''),
+        this.habilitacion.nroTramite
+      )
 
       // --- Enviar correo al solicitante ---
       try {
@@ -1444,12 +1546,19 @@ Si tiene dudas o necesita más información, por favor comuníquese con el Depar
           const destinatario = this.habilitacion.mail
           const asunto = `Solicitud de trámite comercial rechazada - N° ${this.habilitacion.nroTramite}`
 
-        // Construir la lista de elementos incorrectos
-        let elementosIncorrectosTexto = ''
-        if (this.elementosIncorrectos && this.elementosIncorrectos.length > 0) {
-          elementosIncorrectosTexto = `
+          const hayElementosIncorrectos = this.elementosIncorrectos && this.elementosIncorrectos.length > 0
+          const elementosIncorrectosMail = hayElementosIncorrectos
+            ? `
+
+Se han detectado elementos incorrectos en la documentación presentada, los cuales se detallan a continuación:
 ${this.elementosIncorrectos.map(elemento => `• ${elemento}`).join('\n')}`
-        }
+            : ''
+
+          const motivoMail = motivoTexto
+            ? `
+
+Motivo de rechazo: ${motivoTexto}`
+            : ''
 
           const mensaje = `Estimado/a contribuyente,
 
@@ -1458,9 +1567,7 @@ Su solicitud de trámite comercial ha sido rechazada.
 Número de trámite: ${this.habilitacion.nroTramite}
 Tipo de solicitud: ${this.habilitacion.tipoSolicitud}
 Rubro: ${this.habilitacion.rubro}
-
-Se han detectado elementos incorrectos en la documentación presentada, los cuales se detallan a continuación:
-${elementosIncorrectosTexto}
+${motivoMail}${elementosIncorrectosMail}
 
 Deberá volver a presentar la solicitud una vez subsanados los errores detectados.
 
@@ -1474,6 +1581,9 @@ Importante: La documentación que adjunte debe ser legible y en formato PDF o im
 
       this.wait(300)
       this.observaciones = ''
+      this.motivoRechazoDatos = null
+      this.motivoRechazoOtros = ''
+      this.rechazoPorOtroMotivo = false
       this.showRejectPopup = false
     },
     async onDescargarHabilitacion() {
@@ -1621,7 +1731,45 @@ Importante: La documentación que adjunte debe ser legible y en formato PDF o im
         }
       });
     },*/
+    isHeic(documento) {
+      const type = (documento?.contentType || '').toLowerCase();
+      const name = (documento?.filename || '').toLowerCase();
+      return type === 'image/heic' || type === 'image/heif' || name.endsWith('.heic') || name.endsWith('.heif');
+    },
+    async downloadHeicFile() {
+      const documento = this.currentDocumento;
+      if (!documento) return;
+      try {
+        let blob;
+        if (documento.url || !documento.data) {
+          const buffer = await DocumentoService.downloadFileBuffer(useApi(), {
+            id: this.habilitacion.id,
+            nombreDocumento: this.currentNombreDocumento,
+            url: documento.url,
+          });
+          blob = new Blob([buffer], { type: documento.contentType || 'image/heic' });
+        } else {
+          const decodedData = atob(documento.data);
+          const arrayBuffer = new Uint8Array(decodedData.length);
+          for (let i = 0; i < decodedData.length; i++) {
+            arrayBuffer[i] = decodedData.charCodeAt(i);
+          }
+          blob = new Blob([arrayBuffer], { type: documento.contentType || 'image/heic' });
+        }
+        await saveAsFile(blob, documento.filename || `${this.currentNombreDocumento || 'archivo'}.heic`);
+        this.showHeicModal = false;
+      } catch (error) {
+        console.error('Error al descargar el archivo HEIC:', error);
+        this.showToast('Error al descargar el archivo', { variant: 'danger', title: 'Error' });
+      }
+    },
     openDocumento(documento, nombreDocumento) {
+  if (this.isHeic(documento)) {
+    this.currentDocumento = documento;
+    this.currentNombreDocumento = nombreDocumento;
+    this.showHeicModal = true;
+    return;
+  }
   // Preferir URL firmada S3 (sin base64 en el store / dyno)
   if (documento && documento.url) {
     window.open(documento.url, '_blank');
@@ -1900,6 +2048,41 @@ Importante: La documentación que adjunte debe ser legible y en formato PDF o im
 .form-check-label {
   font-size: 0.9rem;
   font-weight: 500;
+}
+
+.motivo-rechazo-datos {
+  max-width: 100%;
+}
+
+.motivo-rechazo-datos .form-check-label {
+  font-weight: 400;
+}
+
+.revision-actions-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.revision-action-btn {
+  width: 100%;
+}
+
+@media (min-width: 576px) {
+  .revision-actions-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: none;
+    align-items: center;
+  }
+
+  .revision-action-btn {
+    width: auto;
+  }
 }
 
 /* Estilos para los iconos de revisión */

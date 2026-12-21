@@ -243,6 +243,15 @@ export const SITE_NAVIGATION_ITEMS = [
     section: 'Normativa',
     aliases: ['ordenanzas obras', 'código de edificación'],
   },
+
+  {
+    id: 'landing-presupuesto-2027',
+    title: 'Proyecto de presupuesto 2027',
+    description: 'Categorías programáticas y gasto por objeto',
+    to: '/presupuesto-2027',
+    section: 'Inicio',
+    aliases: ['presupuesto', 'gasto por objeto', 'programática', 'crédito original'],
+  },
 ]
 
 /**

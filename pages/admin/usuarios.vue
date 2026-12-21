@@ -186,7 +186,15 @@
               />
             </div>
           </b-form-group>
-          <b-button v-if="canManageRoles" block variant="success" :disabled="!canSaveRole" @click="saveRole">
+          <b-form-group label="Estado">
+            <b-form-checkbox v-model="roleForm.active" switch :disabled="!canManageRoles">
+              {{ roleForm.active ? 'Activo' : 'Inactivo' }}
+            </b-form-checkbox>
+            <small v-if="!roleForm.active" class="text-muted d-block">
+              Un rol inactivo no se puede asignar y deja de dar permisos a quienes lo tienen.
+            </small>
+          </b-form-group>
+          <b-button v-if="canManageRoles" class="w-100" variant="success" :disabled="!canSaveRole" @click="saveRole">
             Guardar rol
           </b-button>
           <b-alert v-else :model-value="true" variant="info" class="mt-3 mb-0">
@@ -238,6 +246,7 @@ export default {
         name: '',
         description: '',
         permissions: [],
+        active: true,
       },
       editingRoleKey: null,
       perPageOptions: [
@@ -348,7 +357,7 @@ export default {
         { value: null, text: 'Crear nuevo rol' },
         ...this.roles.map((role) => ({
           value: role.key,
-          text: `${role.name || role.key} (${role.key})`,
+          text: `${role.name || role.key} (${role.key})${role.active === false ? ' - inactivo' : ''}`,
         })),
       ]
     },
@@ -411,7 +420,11 @@ export default {
     async saveRole() {
       if (!this.canManageRoles) return
       try {
-        await RbacService.saveRole(this.$axios, this.roleForm)
+        if (this.editingRoleKey) {
+          await RbacService.updateRole(this.$axios, this.editingRoleKey, this.roleForm)
+        } else {
+          await RbacService.createRole(this.$axios, this.roleForm)
+        }
         this.resetRoleForm()
         await this.loadAll()
         this.showToast('Rol guardado.', {
@@ -433,11 +446,12 @@ export default {
         name: role.name,
         description: role.description || '',
         permissions: [...(role.permissions || [])],
+        active: role.active !== false,
       }
     },
     resetRoleForm() {
       this.editingRoleKey = null
-      this.roleForm = { key: '', name: '', description: '', permissions: [] }
+      this.roleForm = { key: '', name: '', description: '', permissions: [], active: true }
       this.permissionSearch = ''
       this.permissionCurrentPage = 1
     },
@@ -495,9 +509,9 @@ export default {
       return 'R'
     },
     showError(error, fallback) {
-      const message = error && error.response && error.response.data
-        ? error.response.data.message
-        : fallback
+      // ofetch deja el cuerpo del error en error.data (error.response es la respuesta cruda).
+      const data = (error && (error.data || (error.response && (error.response.data || error.response._data)))) || {}
+      const message = data.message || fallback
       this.showToast(message, {
         title: 'Error',
         variant: 'danger',

@@ -193,7 +193,8 @@ export default {
         console.error('Error cargando estadísticas:', err)
       })
       // Solo se piden los listados que el usuario puede leer (evita 403 en el tablero)
-      if (this.$can('compras.vehiculos.manage')) useVehiculosStore().getAll().catch(() => {})
+      // El backend deja leer vehículos con cualquiera de los dos permisos, los mismos que muestran la pestaña.
+      if (this.$can('compras.vehiculos.manage') || this.$can('compras.vales.read')) useVehiculosStore().getAll().catch(() => {})
       if (this.$can('habilitaciones.read')) useHabilitacionesStore().getAll().catch(() => {})
     },
     actualizarDatos() {

@@ -269,6 +269,9 @@
                     {{ sendingTestMail ? 'Enviando...' : 'Enviar prueba' }}
                   </b-button>
                 </div>
+                <small v-if="original && !original.mailerEnabled" class="text-danger d-block mt-1">
+                  El envio de correos esta deshabilitado. Para enviar una prueba, habilita el modulo de mailing y guarda los cambios.
+                </small>
 
                 <div class="general-config__actions mt-3">
                   <b-button variant="outline-success" :disabled="!selectedTemplate" @click="showPreview = true">

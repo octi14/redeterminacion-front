@@ -32,8 +32,14 @@ const RbacService = {
     return response.data
   },
 
-  saveRole: async (axios, role) => {
+  // Alta: el backend rechaza una clave que ya existe (no pisa roles).
+  createRole: async (axios, role) => {
     const response = await axios.$post('/rbac/roles', role)
+    return formatRole(response.data)
+  },
+
+  updateRole: async (axios, key, role) => {
+    const response = await axios.$put(`/rbac/roles/${encodeURIComponent(key)}`, role)
     return formatRole(response.data)
   },
 

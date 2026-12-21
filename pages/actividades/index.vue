@@ -20,19 +20,22 @@
             <div class="filter-block filter-block--dates">
               <label class="filter-block__label">Rango de fechas</label>
               <div class="filter-block__dates-row">
-                <b-form-datepicker
+                <!-- Campo de fecha nativo: bootstrap-vue-next no trae b-form-datepicker -->
+                <b-form-input
                   v-model="startDate"
-                  placeholder="Desde"
-                  :max="endDate || new Date()"
+                  type="date"
+                  aria-label="Desde"
+                  :max="endDate || hoy"
                   size="sm"
                   class="filter-block__datepicker"
                 />
                 <span class="filter-block__dates-sep">—</span>
-                <b-form-datepicker
+                <b-form-input
                   v-model="endDate"
-                  placeholder="Hasta"
-                  :min="startDate"
-                  :max="new Date()"
+                  type="date"
+                  aria-label="Hasta"
+                  :min="startDate || undefined"
+                  :max="hoy"
                   size="sm"
                   class="filter-block__datepicker"
                 />
@@ -270,6 +273,12 @@ export default {
 
     adminMaster(){
       return this.$can('activities.read')
+    },
+    // Hoy como AAAA-MM-DD en hora local, para el tope de los campos de fecha.
+    hoy() {
+      const d = new Date()
+      const dos = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
     }
 
   },
@@ -343,16 +352,20 @@ export default {
 
     async applyDateFilter() {
       if (this.startDate && this.endDate) {
+        // Los campos dan AAAA-MM-DD. Con hora del mediodia y sin zona, el dia no se corre
+        // al mostrarlo ni cuando el backend arma el rango de dia completo.
+        const desde = `${this.startDate}T12:00:00`
+        const hasta = `${this.endDate}T12:00:00`
         this.selectedDateRange = {
-          startDate: this.startDate,
-          endDate: this.endDate
+          startDate: new Date(desde),
+          endDate: new Date(hasta)
         }
 
         // Cargar actividades filtradas
         try {
           const result = await this.getFiltered({
-            startDate: this.startDate,
-            endDate: this.endDate,
+            startDate: desde,
+            endDate: hasta,
             limit: this.limit
           })
 

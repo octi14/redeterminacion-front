@@ -38,6 +38,8 @@ export function createApiClient(options = {}) {
 
   const getToken = options.getToken ?? getAuthToken
   const onUnauthorized = options.onUnauthorized
+  const onMaintenance = options.onMaintenance
+  const onAvailable = options.onAvailable
 
   const authHeaders = () => {
     const headers = {}
@@ -79,6 +81,7 @@ export function createApiClient(options = {}) {
         ...normalized,
         headers,
       })
+      if (typeof onAvailable === 'function') onAvailable(url)
       if (normalized.responseType === 'blob') {
         return result
       }
@@ -90,6 +93,9 @@ export function createApiClient(options = {}) {
           status,
           data: error.data,
         }
+      }
+      if (status === 503 && error.data && error.data.maintenance && typeof onMaintenance === 'function') {
+        onMaintenance()
       }
       if (status === 401 && getToken() && typeof onUnauthorized === 'function') {
         await onUnauthorized(error)

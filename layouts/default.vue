@@ -5,7 +5,9 @@
     </div>
     <div id="app-content" class="mt-5">
       <SinPermisoAviso v-if="sinPermisoDeSeccion" />
-      <slot />
+      <MantenimientoPuerta>
+        <slot />
+      </MantenimientoPuerta>
       <ModalSessionTimeout :mostrarModal="showSessionTimeoutModal" />
       <ModalTasasHome v-model:mostrar-modal="mostrarPopupTasas" @close="cerrarPopupTasas" />
     </div>

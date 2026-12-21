@@ -20,15 +20,13 @@
       <b-row>
         <b-col md="5">
           <label class="form-label">Fecha inicio:</label>
-          <b-form-datepicker
-            v-model="fechaInicio"
-            :max="fechaFin || new Date()"
-            placeholder="Seleccionar fecha inicio"
+          <!-- Campo de fecha nativo: bootstrap-vue-next no trae b-form-datepicker -->
+          <b-form-input
+            type="date"
+            :model-value="aCampo(fechaInicio)"
+            :max="aCampo(fechaFin || new Date())"
             class="date-picker"
-            menu-class="datepicker-dropdown"
-            calendar-width="100%"
-            locale="es"
-            @update:model-value="onDateChange"
+            @update:model-value="(valor) => { fechaInicio = deCampo(valor); onDateChange() }"
           />
         </b-col>
         <b-col md="2" class="d-flex align-items-end justify-content-center">
@@ -36,16 +34,13 @@
         </b-col>
         <b-col md="5">
           <label class="form-label">Fecha fin:</label>
-          <b-form-datepicker
-            v-model="fechaFin"
-            :min="fechaInicio"
-            :max="new Date()"
-            placeholder="Seleccionar fecha fin"
+          <b-form-input
+            type="date"
+            :model-value="aCampo(fechaFin)"
+            :min="aCampo(fechaInicio)"
+            :max="aCampo(new Date())"
             class="date-picker"
-            menu-class="datepicker-dropdown"
-            calendar-width="100%"
-            locale="es"
-            @update:model-value="onDateChange"
+            @update:model-value="(valor) => { fechaFin = deCampo(valor); onDateChange() }"
           />
         </b-col>
       </b-row>
@@ -205,9 +200,22 @@ export default {
           break
       }
 
-      if (range !== 'custom') {
-        this.onDateChange()
-      }
+    },
+
+    // Fecha -> texto AAAA-MM-DD del campo, en hora local (toISOString correria el dia).
+    aCampo(fecha) {
+      if (!fecha) return ''
+      const d = fecha instanceof Date ? fecha : new Date(fecha)
+      if (isNaN(d.getTime())) return ''
+      const dos = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
+    },
+
+    // Texto AAAA-MM-DD del campo -> fecha a medianoche local.
+    deCampo(valor) {
+      const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(valor || ''))
+      if (!partes) return null
+      return new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]))
     },
 
     onDateChange() {

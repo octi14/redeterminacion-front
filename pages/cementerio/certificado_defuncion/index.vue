@@ -27,7 +27,7 @@
             </p>
           </b-col>
           <b-col md="4" class="text-md-end mt-3 mt-md-0">
-            <b-button variant="success" size="lg" class="btn-nuevo" data-tour="declaracion-nuevo" :to="nuevoFallecidoRoute" :disabled="nuevoFallecidoDeshabilitado">
+            <b-button v-if="puedeCargar" variant="success" size="lg" class="btn-nuevo" data-tour="declaracion-nuevo" :to="nuevoFallecidoRoute" :disabled="nuevoFallecidoDeshabilitado">
               <i class="bi bi-plus-circle me-1"></i> Nuevo fallecido
             </b-button>
           </b-col>
@@ -53,6 +53,11 @@
           <strong>Completá los datos de la funeraria antes de cargar fallecidos.</strong>
           Falta: {{ datosFaltantes.map(campo => campo.label).join(', ') }}.
           <template v-if="!puedeEditarDatos">Se completan desde "Administrar funerarias".</template>
+        </b-alert>
+        <b-alert v-if="funerariaInactiva" :model-value="true" variant="danger" class="mt-3 mb-0">
+          <strong>La funeraria está inactiva.</strong>
+          Se pueden consultar las declaraciones, pero no cargar fallecidos, modificarlos, confirmar ni corregir períodos.
+          Si tenés alguna duda, comunicate con <a href="mailto:recaudaciones@gesell.gob.ar">recaudaciones@gesell.gob.ar</a>.
         </b-alert>
       </b-card>
 
@@ -111,10 +116,10 @@
           </template>
           <template #cell(acciones)="row">
             <div class="acciones-fila">
-              <b-button size="sm" variant="outline-secondary" title="Editar" aria-label="Editar" :to="`/cementerio/certificado_defuncion/form?id=${row.item.id || row.item._id}`">
+              <b-button v-if="puedeCargar" size="sm" variant="outline-secondary" title="Editar" aria-label="Editar" :to="`/cementerio/certificado_defuncion/form?id=${row.item.id || row.item._id}`">
                 <i class="bi bi-pen"></i>
               </b-button>
-              <b-button v-if="puedeEliminarFallecidos" size="sm" variant="outline-danger" title="Eliminar" aria-label="Eliminar" @click="pedirEliminacion(row.item)">
+              <b-button v-if="puedeCargar" size="sm" variant="outline-danger" title="Eliminar" aria-label="Eliminar" @click="pedirEliminacion(row.item)">
                 <i class="bi bi-trash"></i>
               </b-button>
             </div>
@@ -338,8 +343,10 @@ export default {
     // Primero lo devuelto por Recaudaciones y después lo que falta confirmar.
     avisosPeriodos() {
       // Confirmar y corregir la declaración mensual es solo para el usuario responsable de la funeraria.
-      const puedeConfirmar = this.$can('cementerio.confirm')
-      const soloResponsable = 'Lo tiene que hacer el usuario responsable de la funeraria.'
+      const puedeConfirmar = this.$can('cementerio.confirm') && !this.funerariaInactiva
+      const soloResponsable = this.funerariaInactiva
+        ? 'No se puede hacer mientras la funeraria esté inactiva.'
+        : 'Lo tiene que hacer el usuario responsable de la funeraria.'
       return [
         ...this.periodosDevueltos.map(periodo => ({
           key: periodo.id || periodo._id,
@@ -434,9 +441,12 @@ export default {
     datosFaltantes() {
       return this.funerariaDatos ? funerariaFaltantes(this.funerariaDatos) : []
     },
-    // El backend exige `cementerio.update` y solo deja eliminar mientras el período está abierto.
-    puedeEliminarFallecidos() {
-      return this.$can('cementerio.update')
+    funerariaInactiva() {
+      return Boolean(this.funerariaDatos) && this.funerariaDatos.activa === false
+    },
+    // Cargar, editar y eliminar fallecidos: el backend exige `cementerio.update`, una funeraria activa y el período abierto.
+    puedeCargar() {
+      return this.$can('cementerio.update') && !this.funerariaInactiva
     },
     puedeEditarDatos() {
       return !this.esMaster && this.$can('cementerio.update')

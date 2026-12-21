@@ -62,10 +62,10 @@
               <b-badge :variant="statusVariant(estadoMensual)" class="estado-badge">
                 {{ estadoLabel(estadoMensual) }}
               </b-badge>
-              <b-button v-if="enRevision" size="sm" :variant="approveVariant(periodo.estadoRevisionPagoMensual)" title="Aprobar comprobante mensual" aria-label="Aprobar comprobante mensual" :disabled="procesando || periodo.estadoRevisionPagoMensual === 'APROBADO'" @click="revisarMensual('APROBADO')">
+              <b-button v-if="puedeRevisar" size="sm" :variant="approveVariant(periodo.estadoRevisionPagoMensual)" title="Aprobar comprobante mensual" aria-label="Aprobar comprobante mensual" :disabled="procesando || periodo.estadoRevisionPagoMensual === 'APROBADO'" @click="revisarMensual('APROBADO')">
                 <i class="bi bi-check-lg me-1"></i>Aprobar
               </b-button>
-              <b-button v-if="enRevision" size="sm" :variant="rejectVariant(periodo.estadoRevisionPagoMensual)" :disabled="procesando" @click="abrirRechazo(null)">
+              <b-button v-if="puedeRevisar" size="sm" :variant="rejectVariant(periodo.estadoRevisionPagoMensual)" :disabled="procesando" @click="abrirRechazo(null)">
                 <i class="bi bi-x-lg me-1"></i>{{ rejectLabel(periodo.estadoRevisionPagoMensual) }}
               </b-button>
             </b-col>
@@ -119,10 +119,10 @@
                 <b-button size="sm" variant="outline-secondary" title="Ver detalle" aria-label="Ver detalle" :disabled="procesando" @click="abrirDetalle(row.item)">
                   <i class="bi bi-eye"></i><span class="d-md-none ms-1">Detalle</span>
                 </b-button>
-                <b-button v-if="enRevision" size="sm" :variant="approveVariant(row.item.estadoRevisionPago)" title="Aprobar comprobante" aria-label="Aprobar comprobante" :disabled="procesando || row.item.estadoRevisionPago === 'APROBADO'" @click="revisarIndividual(row.item, 'APROBADO')">
+                <b-button v-if="puedeRevisar" size="sm" :variant="approveVariant(row.item.estadoRevisionPago)" title="Aprobar comprobante" aria-label="Aprobar comprobante" :disabled="procesando || row.item.estadoRevisionPago === 'APROBADO'" @click="revisarIndividual(row.item, 'APROBADO')">
                   <i class="bi bi-check-lg"></i><span class="d-md-none ms-1">Aprobar</span>
                 </b-button>
-                <b-button v-if="enRevision" size="sm" :variant="rejectVariant(row.item.estadoRevisionPago)" :title="rejectLabel(row.item.estadoRevisionPago)" :aria-label="rejectLabel(row.item.estadoRevisionPago)" :disabled="procesando" @click="abrirRechazo(row.item)">
+                <b-button v-if="puedeRevisar" size="sm" :variant="rejectVariant(row.item.estadoRevisionPago)" :title="rejectLabel(row.item.estadoRevisionPago)" :aria-label="rejectLabel(row.item.estadoRevisionPago)" :disabled="procesando" @click="abrirRechazo(row.item)">
                   <i class="bi bi-x-lg"></i><span class="d-md-none ms-1">{{ rejectLabel(row.item.estadoRevisionPago) }}</span>
                 </b-button>
               </div>
@@ -131,7 +131,7 @@
           <ListPagination v-model="currentPage" :total-rows="fallecidosFiltrados.length" :per-page="perPage" />
         </b-card>
 
-        <b-alert v-if="enRevision && !puedeAprobar" :model-value="true" variant="info">
+        <b-alert v-if="puedeRevisar && !puedeAprobar" :model-value="true" variant="info">
           Para aprobar el período deben estar aprobados todos los comprobantes individuales y el comprobante mensual.
           Para devolverlo a la funeraria, rechazá al menos un comprobante.
         </b-alert>
@@ -139,10 +139,10 @@
           <NuxtLink to="/cementerio/solicitudes">
             <b-button variant="secondary">Volver</b-button>
           </NuxtLink>
-          <b-button v-if="enRevision" variant="success" title="Aprobar período" aria-label="Aprobar período" :disabled="!puedeAprobar || procesando" @click="resolver('APROBADO')">
+          <b-button v-if="puedeRevisar" variant="success" title="Aprobar período" aria-label="Aprobar período" :disabled="!puedeAprobar || procesando" @click="resolver('APROBADO')">
             <i class="bi bi-check-lg me-1"></i>Aprobar período
           </b-button>
-          <b-button v-if="enRevision" variant="danger" :disabled="!rechazados.length || procesando" @click="showDevolucion = true">
+          <b-button v-if="puedeRevisar" variant="danger" :disabled="!rechazados.length || procesando" @click="showDevolucion = true">
             <i class="bi bi-arrow-counterclockwise me-1"></i>Devolver a la funeraria
           </b-button>
         </div>
@@ -235,6 +235,10 @@ export default {
     },
     enRevision() {
       return Boolean(this.periodo) && this.periodo.estado === 'EN_PROCESO'
+    },
+    // Aprobar, rechazar y devolver: el backend exige `cementerio.review`. Quien administra las funerarias solo consulta.
+    puedeRevisar() {
+      return this.enRevision && this.$can('cementerio.review')
     },
     estadoMensual() {
       return this.periodo ? getReviewStatus(this.periodo.estadoRevisionPagoMensual, this.periodo.rechazosPagoMensual) : ''

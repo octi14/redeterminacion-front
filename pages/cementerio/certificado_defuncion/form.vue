@@ -430,6 +430,12 @@ export default{
     if(import.meta.client) this.v$ = useOptionsVuelidate().v$;
   },
   async mounted(){
+    // Quien solo consulta (por ejemplo, quien administra las funerarias) no carga ni edita fallecidos.
+    if(!this.$can('cementerio.update')){
+      this.showToast('No tenés permiso para cargar o modificar fallecidos.', { variant: 'warning', solid: true });
+      this.$router.replace('/cementerio/certificado_defuncion');
+      return;
+    }
     this.editId = this.$route.query.id || null;
     this.cargarCupos();
     if(this.isEdit){
@@ -501,7 +507,10 @@ export default{
       if(this.$can('cementerio.admin')) return;
       try{
         const funeraria = await useCementerioStore().getMiFuneraria();
-        if(funerariaFaltantes(funeraria).length){
+        if(funeraria && funeraria.activa === false){
+          this.showToast('La funeraria está inactiva: no se pueden cargar fallecidos.', { variant: 'warning', solid: true });
+          this.$router.replace('/cementerio/certificado_defuncion');
+        }else if(funerariaFaltantes(funeraria).length){
           this.showToast('Completá los datos de la funeraria antes de cargar fallecidos.', { variant: 'warning', solid: true });
           this.$router.replace('/cementerio/certificado_defuncion');
         }

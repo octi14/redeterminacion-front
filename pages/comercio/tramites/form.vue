@@ -246,7 +246,7 @@
       <!-- Sección: Datos del inmueble -->
       <fieldset >
         <legend><h3>Datos del Inmueble</h3></legend>
-        <b-row v-if="solicitante.tipoSolicitud == 'Baja' || solicitante.tipoSolicitud == 'Cambio de Titular' || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
+        <b-row v-if="solicitante.tipoSolicitud == 'Baja' || solicitante.tipoSolicitud == 'Cambio de Titular' || solicitante.tipoSolicitud == 'Cambio de Domicilio' || (solicitante.tipoSolicitud == 'Renovación' || solicitante.tipoSolicitud == 'Reempadronamiento')">
           <b-col lg="12" md="12">
             <b-form-group label="Nro de Legajo *" label-for="nroLegajo" >
                 <b-form-input id="nroLegajo" v-model="nroLegajo" no-wheel @blur="$v.nroLegajo.$touch()"></b-form-input>
@@ -456,6 +456,39 @@
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaLocalActivo || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
+        <b-form-group v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'">
+          <template #label>
+            <span class="rubro-label">Libre Deuda de Tasa por Servicios Urbanos del local anterior <i>(o última factura de pago que indique que la Tasa municipal no registra deuda)</i>. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeuda')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeuda')"></i></span>
+          </template>
+          <b-form-file id="libreDeudaUrbanaLocalAnterior" v-model="documentos.libreDeudaUrbanaLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaUrbanaLocalAnterior')"
+          @change="handleDocumentUpdate('libreDeudaUrbanaLocalAnterior'); checkDocumentSize('libreDeudaUrbanaLocalAnterior', $event)"
+          @input="clearFormFieldState('libreDeudaUrbanaLocalAnterior')"></b-form-file>
+          <div v-if="$v.documentos.libreDeudaUrbanaLocalAnterior.contenido.$error || fileTooLargeError.libreDeudaUrbanaLocalAnterior" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaUrbanaLocalAnterior || 'Debe seleccionar un archivo.' }}
+          </div>
+        </b-form-group>
+        <b-form-group v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'">
+          <template #label>
+            <span class="rubro-label">Libre Deuda de Tasa de Inspección de Seguridad e Higiene del nuevo local. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')"></i></span>
+          </template>
+          <b-form-file id="libreDeudaSegHigNuevoLocal" v-model="documentos.libreDeudaSegHig.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHig')"
+          @change="handleDocumentUpdate('libreDeudaSegHig'); checkDocumentSize('libreDeudaSegHig', $event)"
+          @input="clearFormFieldState('libreDeudaSegHig')"></b-form-file>
+          <div v-if="$v.documentos.libreDeudaSegHig.contenido.$error || fileTooLargeError.libreDeudaSegHig" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaSegHig || 'Debe seleccionar un archivo.' }}
+          </div>
+        </b-form-group>
+        <b-form-group v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'">
+          <template #label>
+            <span class="rubro-label">Libre Deuda de Tasa de Inspección de Seguridad e Higiene del local anterior. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')"></i></span>
+          </template>
+          <b-form-file id="libreDeudaSegHigLocalAnterior" v-model="documentos.libreDeudaSegHigLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHigLocalAnterior')"
+          @change="handleDocumentUpdate('libreDeudaSegHigLocalAnterior'); checkDocumentSize('libreDeudaSegHigLocalAnterior', $event)"
+          @input="clearFormFieldState('libreDeudaSegHigLocalAnterior')"></b-form-file>
+          <div v-if="$v.documentos.libreDeudaSegHigLocalAnterior.contenido.$error || fileTooLargeError.libreDeudaSegHigLocalAnterior" class="validation-error">
+            <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaSegHigLocalAnterior || 'Debe seleccionar un archivo.' }}
+          </div>
+        </b-form-group>
         <b-row>
           <b-col lg="6">
             <b-form-group label="DNI (Frente) *">
@@ -552,7 +585,7 @@
         </b-form-group>
         <b-form-group>
           <template #label>
-            <span class="rubro-label">Libre Deuda de Tasa por Servicios Urbanos <i>(o última factura de pago que indique que la Tasa municipal no registra deuda)</i>. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeuda')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeuda')"></i></span>
+            <span class="rubro-label">Libre Deuda de Tasa por Servicios Urbanos<span v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'"> del nuevo local</span> <i>(o última factura de pago que indique que la Tasa municipal no registra deuda)</i>. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeuda')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeuda')"></i></span>
           </template>
           <b-form-file id="libreDeudaUrbana" v-model="documentos.libreDeudaUrbana.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*"  :state="getFormFieldState('libreDeudaUrbana')"
           @change="handleDocumentUpdate('libreDeudaUrbana'); checkDocumentSize('libreDeudaUrbana', $event)"
@@ -964,7 +997,7 @@
     validations() {
       return {
         nroLegajo: { requiredIf: requiredIf(function () {
-          return (this.solicitante.tipoSolicitud == 'Baja' || this.solicitante.tipoSolicitud == 'Renovación' || this.solicitante.tipoSolicitud == 'Reempadronamiento' || this.solicitante.tipoSolicitud == 'Cambio de Titular') }) , numeric },
+          return (this.solicitante.tipoSolicitud == 'Baja' || this.solicitante.tipoSolicitud == 'Renovación' || this.solicitante.tipoSolicitud == 'Reempadronamiento' || this.solicitante.tipoSolicitud == 'Cambio de Titular' || this.solicitante.tipoSolicitud == 'Cambio de Domicilio') }) , numeric },
         solicitante: {
           nombre: { required },
           apellido: { required },
@@ -1068,6 +1101,10 @@
             return this.solicitante.tipoSolicitud === 'Cambio de Domicilio' }) } },
           libreDeudaLocalActivo: { contenido:{ requiredIf: requiredIf(function () {
             return this.solicitante.tipoSolicitud === 'Cambio de Domicilio' }) } },
+          libreDeudaUrbanaLocalAnterior: { contenido:{ requiredIf: requiredIf(function () {
+            return this.solicitante.tipoSolicitud === 'Cambio de Domicilio' }) } },
+          libreDeudaSegHigLocalAnterior: { contenido:{ requiredIf: requiredIf(function () {
+            return this.solicitante.tipoSolicitud === 'Cambio de Domicilio' }) } },
           planillaAutorizacion: { contenido:{requiredIf: requiredIf(function () {
             return this.solicitante.esApoderado === 'true' })}},
           actaPersonaJuridica: { contenido:{requiredIf: requiredIf(function () {
@@ -1081,7 +1118,7 @@
             return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || this.solicitante.tipoSolicitud === 'Cambio de Titular')|| this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) }
           },
           libreDeudaSegHig: { contenido:{requiredIf: requiredIf(function () {
-            return (this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Baja' || this.solicitante.tipoSolicitud === 'Reempadronamiento') }) }
+            return (this.solicitante.tipoSolicitud === 'Renovación' || this.solicitante.tipoSolicitud === 'Baja' || this.solicitante.tipoSolicitud === 'Reempadronamiento' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') }) }
           },
           plano: { contenido:{requiredIf: requiredIf(function () {
             return (((this.solicitante.tipoSolicitud === 'Habilitación' || this.solicitante.tipoSolicitud === 'Cambio de Domicilio') || (this.solicitante.tipoSolicitud === 'Cambio de Titular' && this.solicitante.esModificacionesPlano === 'true'))) }) }},
@@ -1246,6 +1283,14 @@
             nombreDocumento: 'Libre deuda del local activo',
             contenido: null
           },
+          libreDeudaUrbanaLocalAnterior:{
+            nombreDocumento: 'Libre Deuda de Tasa por Servicios Urbanos del local anterior',
+            contenido: null
+          },
+          libreDeudaSegHigLocalAnterior:{
+            nombreDocumento: 'Libre Deuda de Tasa de Inspección de Seguridad e Higiene del local anterior',
+            contenido: null
+          },
           libreDeudaIB:{
             nombreDocumento: 'Libre Deuda de Ingresos Brutos',
             contenido: null
@@ -1291,6 +1336,8 @@
           libreDeudaUrbana: null,
           bajaEstablecimientoAnterior: null,
           libreDeudaLocalActivo: null,
+          libreDeudaUrbanaLocalAnterior: null,
+          libreDeudaSegHigLocalAnterior: null,
           libreDeudaSegHig: null,
           libreDeudaIB: null,
           tituloPropiedad: null,
@@ -1409,6 +1456,15 @@
           // Verificar croquis si es requerido
           if (this.rubroSeleccionado.croquis && !this.isHoteleria) {
             if (!this.documentos.croquis.contenido) return false;
+          }
+
+          if (this.solicitante.tipoSolicitud === 'Cambio de Domicilio') {
+            if (!this.nroLegajo) return false;
+            if (!this.documentos.bajaEstablecimientoAnterior.contenido) return false;
+            if (!this.documentos.libreDeudaLocalActivo.contenido) return false;
+            if (!this.documentos.libreDeudaUrbanaLocalAnterior.contenido) return false;
+            if (!this.documentos.libreDeudaSegHig.contenido) return false;
+            if (!this.documentos.libreDeudaSegHigLocalAnterior.contenido) return false;
           }
 
           // Verificar servicios de hotelería si aplica
@@ -1911,6 +1967,8 @@ Si tiene dudas o necesita más información, por favor comuníquese con el Depar
         this.documentos.libreDeudaUrbana.contenido = null
         this.documentos.bajaEstablecimientoAnterior.contenido = null
         this.documentos.libreDeudaLocalActivo.contenido = null
+        this.documentos.libreDeudaUrbanaLocalAnterior.contenido = null
+        this.documentos.libreDeudaSegHigLocalAnterior.contenido = null
         this.documentos.libreDeudaSegHig.contenido = null
         this.documentos.libreDeudaIB.contenido = null
         this.documentos.tituloPropiedad.contenido = null

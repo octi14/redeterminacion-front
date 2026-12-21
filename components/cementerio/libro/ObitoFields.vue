@@ -141,10 +141,13 @@
           <b-form-input
             :id="`${uid}-fecha`"
             type="date"
+            :max="hoy"
+            :state="fechaFutura ? false : null"
             :model-value="modelValue.fallecimiento.fecha"
             :disabled="disabled"
             @update:model-value="set('fallecimiento.fecha', $event)"
           />
+          <small v-if="fechaFutura" class="text-danger" role="alert">La fecha no puede ser posterior a hoy.</small>
         </b-form-group>
       </b-col>
       <b-col md="3" class="mb-2">
@@ -222,6 +225,7 @@
 
 <script>
 import { ESTADOS_CIVILES, TIPOS_DOCUMENTO_FALLECIDO } from '~/config/cementerioLibro'
+import { hoyInputDate } from '~/utils/cementerioLibro'
 
 let secuencia = 0
 
@@ -237,11 +241,18 @@ export default {
     secuencia += 1
     return {
       uid: `obito-${secuencia}`,
+      hoy: hoyInputDate(),
       estadoCivilOptions: [{ value: '', text: 'Sin dato' }, ...ESTADOS_CIVILES],
       tipoDocumentoOptions: [{ value: '', text: 'Sin dato' }, ...TIPOS_DOCUMENTO_FALLECIDO],
       // Último valor emitido (ver UbicacionFields): evita perder cambios seguidos.
       ultimo: this.modelValue,
     }
+  },
+  computed: {
+    fechaFutura() {
+      const fecha = this.modelValue.fallecimiento.fecha
+      return !this.disabled && Boolean(fecha) && fecha > this.hoy
+    },
   },
   watch: {
     modelValue(valor) {

@@ -20,6 +20,9 @@ export const generaConstancia = (tipo) => tipo !== 'OBSERVACION'
 export const permiteModificarEspacios = (tipo) => ['OBSERVACION', 'LIBRE'].includes(tipo)
 export const MAX_MODIFICACION_ESPACIOS = 999
 
+// Tope del valor que se puede fijar por tipo desde "Actualizar espacios" (igual que en el backend).
+export const MAX_ESPACIOS_POR_TIPO = 120
+
 // La ubicación usa los mismos tipos que las sepulturas con precio y cupos (la fila va dentro del tipo).
 export const TIPOS_UBICACION = TIPOS_SEPULTURA.map(({ value, text }) => ({ value, text }))
 

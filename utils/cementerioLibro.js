@@ -26,6 +26,9 @@ export const toInputDate = (value) => {
   return date.toLocaleDateString('en-CA', { timeZone: ZONA })
 }
 
+// Día de hoy en Argentina (AAAA-MM-DD): tope de las fechas del libro.
+export const hoyInputDate = () => toInputDate(new Date())
+
 export const tipoMovimientoInfo = (value) => TIPOS_MOVIMIENTO.find((item) => item.value === value) || { text: value, variant: 'secondary' }
 
 export const formatUbicacion = (ubicacion) => {

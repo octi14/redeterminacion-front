@@ -35,6 +35,7 @@
                 v-model="valores[espacio.tipo]"
                 type="number"
                 min="0"
+                :max="maximo"
                 step="1"
                 :state="valorValido(espacio.tipo) ? null : false"
                 :disabled="enviando"
@@ -55,6 +56,9 @@
           :disabled="enviando"
         />
       </b-form-group>
+      <small v-if="hayValoresInvalidos" class="text-danger d-block mb-2" role="alert">
+        Cada valor tiene que ser un número entero entre 0 y {{ maximo }}.
+      </small>
       <div class="btn-container">
         <small v-if="cambios.length" class="text-muted">{{ cambios.length }} tipo(s) a ajustar</small>
         <b-button variant="success" :disabled="!puedeEnviar" @click="guardar">
@@ -87,7 +91,7 @@
 
 <script>
 import ListPagination from '~/components/cementerio/ListPagination.vue'
-import { TIPOS_UBICACION } from '~/config/cementerioLibro'
+import { MAX_ESPACIOS_POR_TIPO, TIPOS_UBICACION } from '~/config/cementerioLibro'
 import { camposApilables, getErrorMessage } from '~/utils/cementerio'
 import { formatFechaHoraLibro } from '~/utils/cementerioLibro'
 
@@ -104,6 +108,7 @@ export default {
     return { showToast }
   },
   data: () => ({
+    maximo: MAX_ESPACIOS_POR_TIPO,
     valores: {},
     motivo: '',
     enviando: false,
@@ -160,7 +165,7 @@ export default {
       // Sin modificar siempre es válido, aunque el valor actual sea negativo (más inhumaciones que espacios).
       const actual = this.espacios.find((espacio) => espacio.tipo === tipo)
       if (actual && valor === String(actual.disponibles)) return true
-      return valor === '' || (Number.isInteger(Number(valor)) && Number(valor) >= 0)
+      return valor === '' || (Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= MAX_ESPACIOS_POR_TIPO)
     },
     reiniciarValores() {
       this.valores = Object.fromEntries(this.espacios.map((espacio) => [espacio.tipo, String(espacio.disponibles)]))

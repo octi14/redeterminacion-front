@@ -62,7 +62,8 @@
       <div v-else class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <b-alert :model-value="true" variant="info" class="mb-0 flex-grow-1">
           <strong>Óbito no registrado.</strong> Completá los datos tal como figuran en el libro en papel.
-          Al guardar, el óbito se da de alta junto con este movimiento.
+          Al guardar, el óbito se da de alta junto con este movimiento. Como su sepultura nunca se descontó de los
+          espacios disponibles, dejarla no suma un lugar libre.
         </b-alert>
         <b-button size="sm" variant="outline-secondary" @click="volverABuscar">Volver a buscar</b-button>
       </div>
@@ -119,7 +120,8 @@
         <b-row>
           <b-col md="4" class="mb-2">
             <b-form-group :label="etiquetaFecha" label-for="movimiento-fecha">
-              <b-form-input id="movimiento-fecha" v-model="form.fecha" type="date" />
+              <b-form-input id="movimiento-fecha" v-model="form.fecha" type="date" :max="hoy" :state="errorFecha ? false : null" />
+              <small v-if="errorFecha" class="text-danger d-block" role="alert">{{ errorFecha }}</small>
               <small v-if="tipo === 'OBSERVACION'" class="text-muted">Si lo dejás vacío se usa la fecha de hoy.</small>
             </b-form-group>
           </b-col>
@@ -156,7 +158,7 @@ import ObitoSelector from '~/components/cementerio/libro/ObitoSelector.vue'
 import UbicacionFields from '~/components/cementerio/libro/UbicacionFields.vue'
 import { ESTADOS_OBITO } from '~/config/cementerioLibro'
 import { getErrorMessage } from '~/utils/cementerio'
-import { declaracionToObito, emptyObito, emptyUbicacion, modificacionCompleta, modificacionesToPayload, nombreCompleto, nombreSepultura, obitoToForm, ubicacionToForm } from '~/utils/cementerioLibro'
+import { declaracionToObito, emptyObito, emptyUbicacion, hoyInputDate, modificacionCompleta, modificacionesToPayload, nombreCompleto, nombreSepultura, obitoToForm, ubicacionToForm } from '~/utils/cementerioLibro'
 
 const TITULOS = {
   INHUMACION: 'Registrar inhumación',
@@ -190,6 +192,7 @@ export default {
   },
   data: () => ({
     modo: 'buscar', // buscar | registrado | nuevo
+    hoy: hoyInputDate(),
     obitoSeleccionado: null,
     declaracion: null, // fallecido declarado por la funeraria que se está inhumando
     form: formVacio(),
@@ -238,8 +241,23 @@ export default {
       }
       return ''
     },
+    // Las mismas reglas de fechas que aplica el backend.
+    errorFecha() {
+      const { fecha, obito } = this.form
+      if (!fecha) return ''
+      if (fecha > this.hoy) return 'La fecha no puede ser posterior a hoy.'
+      if (this.esInhumacion && obito.fallecimiento.fecha && fecha < obito.fallecimiento.fecha) {
+        return 'La fecha de inhumación no puede ser anterior a la de fallecimiento.'
+      }
+      return ''
+    },
+    fallecimientoFuturo() {
+      const fecha = this.form.obito.fallecimiento.fecha
+      return this.modo === 'nuevo' && Boolean(fecha) && fecha > this.hoy
+    },
     puedeEnviar() {
       if (this.enviando || this.modo === 'buscar' || this.bloqueo) return false
+      if (this.errorFecha || this.fallecimientoFuturo) return false
       const f = this.form
       if (this.tipo === 'OBSERVACION' ? !f.observaciones.trim() : !f.fecha) return false
 
@@ -277,6 +295,7 @@ export default {
     async iniciar() {
       this.error = ''
       this.candidatos = []
+      this.hoy = hoyInputDate()
       this.form = formVacio()
       this.obitoSeleccionado = null
       this.declaracion = null

@@ -17,6 +17,9 @@
     <b-alert v-if="error" :model-value="true" variant="danger">{{ error }}</b-alert>
 
     <ObitoFields v-if="form" v-model="form" :exigir-fecha-fallecimiento="exigirFecha" />
+    <b-alert v-if="posteriorAInhumacion" :model-value="true" variant="danger">
+      La fecha de fallecimiento no puede ser posterior a la de inhumación ({{ textoInhumacion }}).
+    </b-alert>
 
     <template #footer>
       <div class="btn-container w-100">
@@ -33,7 +36,7 @@
 <script>
 import ObitoFields from '~/components/cementerio/libro/ObitoFields.vue'
 import { getErrorMessage } from '~/utils/cementerio'
-import { obitoToForm } from '~/utils/cementerioLibro'
+import { formatFechaLibro, hoyInputDate, obitoToForm, toInputDate } from '~/utils/cementerioLibro'
 
 export default {
   components: { ObitoFields },
@@ -55,11 +58,26 @@ export default {
     exigirFecha() {
       return Boolean(this.obito) && this.obito.origen === 'INHUMACION'
     },
+    // Fecha de la inhumación registrada en el libro (si el óbito tiene una).
+    inhumacion() {
+      const movimiento = ((this.obito && this.obito.movimientos) || []).find((item) => item.tipo === 'INHUMACION')
+      return movimiento ? movimiento.fecha : null
+    },
+    posteriorAInhumacion() {
+      const fecha = this.form && this.form.fallecimiento.fecha
+      return Boolean(fecha && this.inhumacion && fecha > toInputDate(this.inhumacion))
+    },
+    textoInhumacion() {
+      return this.inhumacion ? formatFechaLibro(this.inhumacion) : ''
+    },
     puedeGuardar() {
       if (!this.form || this.guardando) return false
       if (!String(this.form.numeroOrden).trim() || !String(this.form.foja).trim()) return false
       if (!this.form.fallecido.apellido.trim() || !this.form.fallecido.nombre.trim()) return false
-      return !(this.exigirFecha && !this.form.fallecimiento.fecha)
+      const fecha = this.form.fallecimiento.fecha
+      if (fecha && fecha > hoyInputDate()) return false
+      if (this.posteriorAInhumacion) return false
+      return !(this.exigirFecha && !fecha)
     },
   },
   watch: {

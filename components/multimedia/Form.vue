@@ -95,9 +95,18 @@ export default {
         this.onSubmitEditMultimedia()
       }
     },
-    async onSubmitCreateFile() {
-    if(this.nombre == "" || this.link == "" || !this.categoria){
-      this.showToast('Faltan datos para la carga del archivo. Asegúrese que todos los campos están completos.', {
+    // El enlace tiene que ser una dirección web: antes se guardaba cualquier texto.
+    datosValidos() {
+      this.nombre = String(this.nombre || '').trim()
+      this.link = String(this.link || '').trim()
+      let mensaje = ''
+      if (this.nombre == "" || this.link == "" || !this.categoria) {
+        mensaje = 'Faltan datos para la carga del archivo. Asegúrese que todos los campos están completos.'
+      } else if (!/^https?:\/\/\S+$/i.test(this.link)) {
+        mensaje = 'El enlace no es válido. Tiene que empezar con http:// o https://'
+      }
+      if (!mensaje) return true
+      this.showToast(mensaje, {
         title: 'Error',
         pos: 'top-center',
         variant: 'danger',
@@ -105,7 +114,10 @@ export default {
         appendToast: true,
         solid: true,
       })
-      } else{
+      return false
+    },
+    async onSubmitCreateFile() {
+    if(this.datosValidos()){
       try {
         const userToken = useUserStore().token
         await useMultimediasStore().create({
@@ -141,15 +153,7 @@ export default {
       this.categoria = this.categorias.find((opcion) => opcion.nombre === categoria) || null
     },
     onSubmitEditMultimedia() {
-      if(this.nombre == "" || this.link == "" || !this.categoria){
-        this.showToast('Faltan datos para la carga del archivo. Asegúrese que todos los campos están completos.', {
-          title: 'Error',
-          pos: 'top-center',
-          variant: 'danger',
-          appendToast: true,
-          solid: true,
-        })
-      }else{
+      if(this.datosValidos()){
         const multimedia = {
           nombre: this.nombre,
           link: this.link,

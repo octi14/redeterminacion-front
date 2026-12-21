@@ -77,7 +77,8 @@ export default {
     )
     return formatCertif(updated.data)
   },
-  delete: async (axios, { certificado }) => {
+  // Faltaba recibir userToken: la llamada fallaba antes de salir y el certificado nunca se eliminaba.
+  delete: async (axios, { certificado, userToken }) => {
     return await axios.$delete(`/certificados/${certificado.id}`,
     { headers: { Authorization: `Bearer ${userToken}`}
    })

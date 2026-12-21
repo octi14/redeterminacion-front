@@ -105,21 +105,19 @@ export default {
         // Filtrar los certificados de la obra para mantener solo los que no coinciden con el ID del certificado a eliminar
         const certificadosActualizados = obra.certificados.filter((cert) => cert.toString() !== certificado.id);
 
-        // Crear una copia de la obra excluyendo los campos de tipo Date
-        const obraSinFechas = { ...obra, fecha_contrato: undefined, acta_inicio: undefined /* excluye el campo fecha_contrato */ };
+        // Copia de la obra con la lista ya sin el certificado. Antes se copiaba la lista vieja y la obra
+        // seguía apuntando al certificado eliminado.
+        const obraActualizada = { ...obra, certificados: certificadosActualizados };
 
-        // Llamar a una acción de Vuex para actualizar los certificados de la obra en el estado
-        await useObrasStore().actualizarCertificados(certificadosActualizados);
-
-        // Llamar a una acción de Vuex para actualizar la obra en la base de datos
-        await useObrasStore().update({
-          obra: obraSinFechas,
+        // Primero se elimina el certificado (el backend borra también su redeterminación y lo saca de la obra):
+        // si falla, la obra no se toca.
+        await useCertificadosStore().delete({
+          certificado,
           userToken
         });
 
-        // Llamar a una acción de Vuex para eliminar el certificado
-        await useCertificadosStore().delete({
-          certificado,
+        await useObrasStore().update({
+          obra: obraActualizada,
           userToken
         });
 

@@ -15,7 +15,7 @@
         />
       </b-form-group>
 
-      <div class="maestro-upload">
+      <div v-if="adminArvige" class="maestro-upload">
         <p class="maestro-upload__title">Cargar maestro</p>
         <b-form class="maestro-upload__form">
           <b-form-file

@@ -12,7 +12,7 @@
           <span>Calendario {{ currentYear }}</span>
           <h2>Periodos y rectificacion global</h2>
           <p>
-            Configura las ventanas de carga de facturas y fuerza la rectificacion global para pruebas.
+            Configura las ventanas de carga de facturas, el periodo de rectificacion y fuerza la rectificacion global para pruebas.
           </p>
         </div>
         <b-button variant="outline-success" :disabled="loading || saving" @click="loadConfig">
@@ -42,6 +42,19 @@
               </b-form-group>
               <b-form-group label="Final">
                 <b-form-input v-model="periodo.max" type="date" :disabled="saving" />
+              </b-form-group>
+            </div>
+
+            <div class="abierto-admin__period" data-test="periodo-rectificacion">
+              <div class="abierto-admin__period-title">
+                <strong>Periodo de rectificacion</strong>
+                <small>{{ dateLabel(form.rectificacion.min) }} - {{ dateLabel(form.rectificacion.max) }}</small>
+              </div>
+              <b-form-group label="Inicio">
+                <b-form-input v-model="form.rectificacion.min" type="date" :disabled="saving" />
+              </b-form-group>
+              <b-form-group label="Final">
+                <b-form-input v-model="form.rectificacion.max" type="date" :disabled="saving" />
               </b-form-group>
             </div>
           </b-card>
@@ -118,6 +131,7 @@ export default {
           { min: '', max: '' },
           { min: '', max: '' }
         ],
+        rectificacion: { min: '', max: '' },
         rectificacionGlobal: false
       }
     }
@@ -130,7 +144,9 @@ export default {
       return JSON.stringify(this.payloadFromForm()) !== JSON.stringify(this.original)
     },
     canSave() {
-      return this.form.periodos.every(periodo => periodo.min && periodo.max) && this.hasChanges
+      return this.form.periodos.every(periodo => periodo.min && periodo.max)
+        && Boolean(this.form.rectificacion.min && this.form.rectificacion.max)
+        && this.hasChanges
     }
   },
   async mounted() {
@@ -158,9 +174,10 @@ export default {
           min: this.inputToDDMM(periodo.min),
           max: this.inputToDDMM(periodo.max)
         })),
-        rectificacion: this.original && this.original.rectificacion
-          ? { ...this.original.rectificacion }
-          : { min: '01/11', max: '30/11' },
+        rectificacion: {
+          min: this.inputToDDMM(this.form.rectificacion.min),
+          max: this.inputToDDMM(this.form.rectificacion.max)
+        },
         rectificacionGlobal: Boolean(this.form.rectificacionGlobal)
       }
     },
@@ -204,13 +221,19 @@ export default {
           { min: '01/08', max: '31/08' },
           { min: '01/10', max: '31/10' }
         ],
+        rectificacion: { min: '01/11', max: '30/11' },
         rectificacionGlobal: false
       }
+      const rectificacion = source.rectificacion || { min: '01/11', max: '30/11' }
       this.form = {
         periodos: source.periodos.map(periodo => ({
           min: this.ddmmToInput(periodo.min),
           max: this.ddmmToInput(periodo.max)
         })),
+        rectificacion: {
+          min: this.ddmmToInput(rectificacion.min),
+          max: this.ddmmToInput(rectificacion.max)
+        },
         rectificacionGlobal: Boolean(source.rectificacionGlobal)
       }
     },

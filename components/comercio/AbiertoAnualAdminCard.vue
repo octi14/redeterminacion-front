@@ -213,12 +213,12 @@
                       <b-button @click="AvanzarPaso" variant="success" class="btn-approve" v-else><span>Aceptar</span></b-button>
                       <b-button @click="RetrocederPaso" variant="danger" class="btn-cancel"><span>Cancelar</span></b-button>
                   </div>
-                  <div v-else-if="estadoActual == 2 || estadoActual == 8" class="card-actions-pair">
+                  <div v-else-if="puedeModificar && (estadoActual == 2 || estadoActual == 8)" class="card-actions-pair">
                       <b-button @click="AprobarTicket" variant="success" class="btn-approve"><span>Aprobar</span></b-button>
                       <b-button @click="RechazarTicket" variant="danger" class="btn-cancel"><span>Rechazar</span></b-button>
                   </div>
                   <i
-                    v-else-if="estadoActual == 3 || estadoActual == 4 || estadoActual == 5"
+                    v-else-if="puedeModificar && (estadoActual == 3 || estadoActual == 4 || estadoActual == 5)"
                     class="bi bi-pencil-square text-dark btn-rectific"
                     role="button"
                     tabindex="0"
@@ -298,6 +298,11 @@ export default {
   computed: {
     config() {
       return useConfigStore().abiertoAnualPeriodos;
+    },
+    // Aprobar, rechazar y la rectificación manual guardan con PUT /abiertoAnual/:id,
+    // que pide abiertoAnual.update: quien solo consulta no ve esos botones.
+    puedeModificar() {
+      return this.$can('abiertoAnual.update')
     },
     periodoTexto() {
       const dateParts = this.config?.minDates?.[this.periodo]?.split('/') || []

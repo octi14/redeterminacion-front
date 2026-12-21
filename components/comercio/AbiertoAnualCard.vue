@@ -126,14 +126,15 @@
             <b-form-file
                 v-model="archivo"
                 placeholder="Selecciona un archivo"
-                :state="!$v.archivo.$error && archivo ? true : null"
+                :state="archivo ? !$v.archivo.$invalid : null"
                 accept="image/*, .pdf"
-                :max-size="5 * 1024 * 1024"
                 class="mt-3"
                 style="font-size: 16px;"
                 browse-text="Examinar"
             ></b-form-file>
-            <div v-if="$v.archivo.$error" class="text-danger"><i class="bi bi-exclamation-octagon text-danger"></i> Debe seleccionar un archivo válido.</div>
+            <div v-if="archivo && $v.archivo.tipoPermitido.$invalid" class="text-danger" data-test="archivo-tipo"><i class="bi bi-exclamation-octagon text-danger"></i> El archivo debe ser una imagen o un PDF.</div>
+            <div v-else-if="archivo && $v.archivo.pesoPermitido.$invalid" class="text-danger" data-test="archivo-peso"><i class="bi bi-exclamation-octagon text-danger"></i> El archivo supera el máximo de 15 MB.</div>
+            <div v-else-if="$v.archivo.$error" class="text-danger"><i class="bi bi-exclamation-octagon text-danger"></i> Debe seleccionar un archivo válido.</div>
             <b-button @click="openCaptchaPopup" variant="success" ><span v-if="estadoActual == 6 ">Enviar</span><span v-else><i class="bi bi-exclamation-circle"></i> Rectificar</span></b-button>
         </div>
     </div>
@@ -162,6 +163,16 @@
 
   <script>
   import { requiredIf } from '@vuelidate/validators';
+
+  // Mismos límites que anuncia la página y que exige el servidor: imagen o PDF, hasta 15 MB.
+  const MAX_BYTES_FACTURA = 15 * 1024 * 1024;
+  const esImagenOPdf = (archivo) => {
+    if (!archivo) return true;
+    const tipo = String(archivo.type || '').toLowerCase();
+    return tipo === 'application/pdf' || tipo.startsWith('image/');
+  };
+  const pesaHasta15Mb = (archivo) => !archivo || archivo.size <= MAX_BYTES_FACTURA;
+
   export default {
     props: {
       id:{
@@ -180,6 +191,7 @@
         return {
         archivo: null,
         estadoActual: null,
+        v$: null, // lo completa created(); declarado acá para que Vue desenvuelva el ref
 
         recaptchaSiteKey: "6LfNxggoAAAAANyfZ5a2Lg_Rx28HX_lINDYX7AU-",
         captchaCompleted: false,
@@ -229,10 +241,15 @@
         archivo: {
             requiredIf: requiredIf(function () {
                 return this.estadoActual === 6 || this.estadoActual === 7;
-            })
+            }),
+            tipoPermitido: esImagenOPdf,
+            pesoPermitido: pesaHasta15Mb,
         }
     },
     async created() {
+        // El mixin de plugins/vuelidate.js no llega a correr en este componente:
+        // sin esto $v queda vacío y no se valida ni que haya archivo.
+        if (import.meta.client) this.v$ = useOptionsVuelidate().v$
         var now
         switch (this.estado) {
             case "Correcto": {

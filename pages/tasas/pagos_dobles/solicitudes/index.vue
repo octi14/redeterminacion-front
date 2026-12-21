@@ -27,9 +27,6 @@
       <div class="internal-use-checkbox-row">
         <b-form-checkbox v-model="hideFinalizados">Ocultar Finalizados/Rechazados</b-form-checkbox>
       </div>
-      <div class="page-btn-export-wrap">
-        <b-button variant="success" size="sm" class="page-btn-export" v-if="adminMaster" @click="generarExcelTramitesNoFinalizados"> Exportar a Excel</b-button>
-      </div>
     </div>
 
     <b-table
@@ -170,9 +167,6 @@ export default{
     },
     adminRecaudaciones() {
       return this.$can('pagosDobles.read')
-    },
-    adminMaster() {
-      return this.$can('pagosDobles.export')
     }
   },
   methods: {

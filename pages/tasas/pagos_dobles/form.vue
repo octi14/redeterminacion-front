@@ -400,9 +400,8 @@ export default{
         mail2: {
           required,
           email,
-          sameAs: sameAs(function () {
-            return this?.solicitante?.mail || ''
-          }),
+          // sameAs(function) es de Vuelidate 0.x y en la v2 nunca coincide: se compara a mano.
+          sameAs: (valor) => valor === (this.solicitante?.mail || ''),
         },
         // esPropietario: { requiredIfAtLeastOneChecked: (value) => {
         //     return value || this.solicitante.esTitular;
@@ -417,9 +416,7 @@ export default{
         dniDorso: { contenido:{ required} },
         planillaAutorizacion: {
           contenido: {
-            requiredIf: requiredIf(function () {
-              return this?.solicitante?.esTitular !== 'true'
-            }),
+            requiredIf: requiredIf(() => this.solicitante?.esTitular !== 'true'),
           },
         },
         //Validaciones exclusivas de Habilitación
@@ -428,9 +425,7 @@ export default{
         //Validaciones con varias condiciones
         acreditacionTitularidad: {
           contenido: {
-            requiredIf: requiredIf(function () {
-              return this?.solicitante?.esTitular !== 'true'
-            }),
+            requiredIf: requiredIf(() => this.solicitante?.esTitular !== 'true'),
           },
         },
       }
@@ -439,6 +434,7 @@ export default{
   },
   data(){
     return{
+      v$: null, // lo completa created(); declarado acá para que Vue desenvuelva el ref
       pago1: null,
       pago2: null,
       recaptchaSiteKey: "6LfNxggoAAAAANyfZ5a2Lg_Rx28HX_lINDYX7AU-",
@@ -570,6 +566,10 @@ export default{
       }
       return true;
     }
+  },
+  created() {
+    // El mixin de plugins/vuelidate.js no llega a activar `$v` en esta página: sin esto no se valida ningún formato.
+    if (import.meta.client) this.v$ = useOptionsVuelidate().v$
   },
   mounted() {
     // Se espera al script de reCAPTCHA: si todavía no cargó, llamar a grecaptcha rompe la página.

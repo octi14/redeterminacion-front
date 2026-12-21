@@ -39,7 +39,16 @@
         >
           Aprobar solicitud
         </b-button>
-        <b-button size="sm" class="btn-3" @click="onRechazarSolicitud">Rechazar solicitud</b-button>
+        <b-button v-if="pago.status !== 'Rechazada'" size="sm" class="btn-3" @click="onRechazarSolicitud">Rechazar solicitud</b-button>
+        <b-button
+          v-if="adminSitio && pago.status !== 'En revisión'"
+          size="sm"
+          variant="secondary"
+          class="btn-4"
+          @click="onRestablecer"
+        >
+          Volver a estado En Revisión
+        </b-button>
         <b-button size="sm" variant="primary" class="" @click="onShowObservaciones">Ver observaciones</b-button>
       </div>
       <!-- <div class="row no-gutters">
@@ -341,6 +350,9 @@ export default {
   computed: {
     documentos(){
       return useDocumentosStore().all
+    },
+    adminSitio(){
+      return this.$can('*')
     },
     puedeEnviarRechazo() {
       if (!this.motivoRechazo) {
@@ -696,6 +708,7 @@ export default {
       this.registrarActividad('Volver a En Revisión', 'Solicitud Reestablecida. Observaciones: ' + observaciones, this.pago.nroTramite)
       this.wait(300)
       this.pago.status = pago.status
+      this.pago.observaciones = pago.observaciones
       this.showRestoreDefault = false
     },
     onResetEdit() {

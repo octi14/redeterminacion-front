@@ -465,17 +465,25 @@
         <legend><h3>Carga de Documentación</h3></legend>
         <p>Aquí deberás cargar los documentos requeridos previamente. Tené en cuenta que deben ser <u>legibles</u>, estar subidos en <u>formato de imagen ó pdf</u> y tener un <u>peso máximo de 15 mb</u>.</p>
         <b-form-group v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'" label="Baja comercial del establecimiento anterior *">
-          <b-form-file id="bajaEstablecimientoAnterior" v-model="documentos.bajaEstablecimientoAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('bajaEstablecimientoAnterior')"
+          <div class="campo-archivo">
+            <b-form-file id="bajaEstablecimientoAnterior" v-model="documentos.bajaEstablecimientoAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('bajaEstablecimientoAnterior')"
           @change="handleDocumentUpdate('bajaEstablecimientoAnterior'); checkDocumentSize('bajaEstablecimientoAnterior', $event)"
-          @input="clearFormFieldState('bajaEstablecimientoAnterior')"></b-form-file>
+          @update:model-value="clearFormFieldState('bajaEstablecimientoAnterior')"></b-form-file>
+            <b-button v-if="documentos.bajaEstablecimientoAnterior.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('bajaEstablecimientoAnterior')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="bajaEstablecimientoAnterior" hidden></span>
           <div v-if="$v.documentos.bajaEstablecimientoAnterior.contenido.$error || fileTooLargeError.bajaEstablecimientoAnterior" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.bajaEstablecimientoAnterior || 'Debe seleccionar un archivo.' }}
           </div>
         </b-form-group>
         <b-form-group v-if="solicitante.tipoSolicitud == 'Cambio de Domicilio'" label="Libre deuda del local activo *">
-          <b-form-file id="libreDeudaLocalActivo" v-model="documentos.libreDeudaLocalActivo.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaLocalActivo')"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaLocalActivo" v-model="documentos.libreDeudaLocalActivo.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaLocalActivo')"
           @change="handleDocumentUpdate('libreDeudaLocalActivo'); checkDocumentSize('libreDeudaLocalActivo', $event)"
-          @input="clearFormFieldState('libreDeudaLocalActivo')"></b-form-file>
+          @update:model-value="clearFormFieldState('libreDeudaLocalActivo')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaLocalActivo.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaLocalActivo')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaLocalActivo" hidden></span>
           <div v-if="$v.documentos.libreDeudaLocalActivo.contenido.$error || fileTooLargeError.libreDeudaLocalActivo" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaLocalActivo || 'Debe seleccionar un archivo.' }}
           </div>
@@ -484,9 +492,13 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Tasa por Servicios Urbanos del local anterior <i>(o última factura de pago que indique que la Tasa municipal no registra deuda)</i>. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeuda')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeuda')"></i></span>
           </template>
-          <b-form-file id="libreDeudaUrbanaLocalAnterior" v-model="documentos.libreDeudaUrbanaLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaUrbanaLocalAnterior')"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaUrbanaLocalAnterior" v-model="documentos.libreDeudaUrbanaLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaUrbanaLocalAnterior')"
           @change="handleDocumentUpdate('libreDeudaUrbanaLocalAnterior'); checkDocumentSize('libreDeudaUrbanaLocalAnterior', $event)"
-          @input="clearFormFieldState('libreDeudaUrbanaLocalAnterior')"></b-form-file>
+          @update:model-value="clearFormFieldState('libreDeudaUrbanaLocalAnterior')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaUrbanaLocalAnterior.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaUrbanaLocalAnterior')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaUrbanaLocalAnterior" hidden></span>
           <div v-if="$v.documentos.libreDeudaUrbanaLocalAnterior.contenido.$error || fileTooLargeError.libreDeudaUrbanaLocalAnterior" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaUrbanaLocalAnterior || 'Debe seleccionar un archivo.' }}
           </div>
@@ -495,9 +507,13 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Tasa de Inspección de Seguridad e Higiene del nuevo local. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')"></i></span>
           </template>
-          <b-form-file id="libreDeudaSegHigNuevoLocal" v-model="documentos.libreDeudaSegHig.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHig')"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaSegHigNuevoLocal" v-model="documentos.libreDeudaSegHig.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHig')"
           @change="handleDocumentUpdate('libreDeudaSegHig'); checkDocumentSize('libreDeudaSegHig', $event)"
-          @input="clearFormFieldState('libreDeudaSegHig')"></b-form-file>
+          @update:model-value="clearFormFieldState('libreDeudaSegHig')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaSegHig.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaSegHig')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaSegHig" hidden></span>
           <div v-if="$v.documentos.libreDeudaSegHig.contenido.$error || fileTooLargeError.libreDeudaSegHig" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaSegHig || 'Debe seleccionar un archivo.' }}
           </div>
@@ -506,9 +522,13 @@
           <template #label>
             <span class="rubro-label">Libre Deuda de Tasa de Inspección de Seguridad e Higiene del local anterior. * <i class="bi bi-question-circle-fill text-info field-help-icon" style="font-size: 1em" role="button" tabindex="0" @click.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')" @keydown.enter.stop.prevent="openPopup('ConstanciaLibreDeudaSegHig')"></i></span>
           </template>
-          <b-form-file id="libreDeudaSegHigLocalAnterior" v-model="documentos.libreDeudaSegHigLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHigLocalAnterior')"
+          <div class="campo-archivo">
+            <b-form-file id="libreDeudaSegHigLocalAnterior" v-model="documentos.libreDeudaSegHigLocalAnterior.contenido" placeholder="No se seleccionó un archivo." browse-text="Examinar" accept=".pdf, image/*" :state="getFormFieldState('libreDeudaSegHigLocalAnterior')"
           @change="handleDocumentUpdate('libreDeudaSegHigLocalAnterior'); checkDocumentSize('libreDeudaSegHigLocalAnterior', $event)"
-          @input="clearFormFieldState('libreDeudaSegHigLocalAnterior')"></b-form-file>
+          @update:model-value="clearFormFieldState('libreDeudaSegHigLocalAnterior')"></b-form-file>
+            <b-button v-if="documentos.libreDeudaSegHigLocalAnterior.contenido" variant="outline-danger" class="btn-quitar-archivo" title="Quitar archivo" aria-label="Quitar archivo" @click="quitarArchivo('libreDeudaSegHigLocalAnterior')"><i class="bi bi-trash"></i></b-button>
+          </div>
+          <span data-doc="libreDeudaSegHigLocalAnterior" hidden></span>
           <div v-if="$v.documentos.libreDeudaSegHigLocalAnterior.contenido.$error || fileTooLargeError.libreDeudaSegHigLocalAnterior" class="validation-error">
             <i class="bi bi-exclamation-octagon text-danger"></i> {{ fileTooLargeError.libreDeudaSegHigLocalAnterior || 'Debe seleccionar un archivo.' }}
           </div>
@@ -1107,7 +1127,7 @@
   };
   // Altura de la calle: número entero, sin decimales ni signos.
   const enteroPositivo = (valor) => !helpers.req(valor) || /^\d{1,6}$/.test(String(valor));
-  const TIPOS_SOLICITUD = ['Habilitación', 'Baja', 'Renovación', 'Reempadronamiento', 'Cambio de Titular'];
+  const TIPOS_SOLICITUD = ['Habilitación', 'Baja', 'Renovación', 'Reempadronamiento', 'Cambio de Titular', 'Cambio de Domicilio'];
   const EXTENSIONES_PERMITIDAS = /\.(pdf|jpe?g|png|webp|heic|heif|gif)$/i;
   const dniOPasaporte = (valor) => {
     if (!helpers.req(valor)) return true;

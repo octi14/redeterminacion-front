@@ -149,21 +149,6 @@
 
           <b-card class="shadow-card mt-3">
             <template #header>
-              <strong>Cupos de cementerio</strong>
-            </template>
-
-            <p class="general-config__card-intro">
-              Los cupos que ven las funerarias son los <strong>espacios disponibles</strong> del libro de cementerio:
-              un único contador por tipo de sepultura, que se descuenta o se devuelve con cada inhumación, exhumación y traslado
-              que registra el personal del cementerio. Para corregirlo se usa "Actualizar espacios" en el libro, que deja registrado el ajuste.
-            </p>
-            <b-button v-if="$can('cementerio.libro.read')" variant="outline-success" to="/cementerio/libro">
-              Ir al libro de cementerio
-            </b-button>
-          </b-card>
-
-          <b-card class="shadow-card mt-3">
-            <template #header>
               <strong>Plantillas de correo automatico</strong>
             </template>
 

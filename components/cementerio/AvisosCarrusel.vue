@@ -1,6 +1,7 @@
 <template>
-  <b-alert v-if="aviso" :model-value="true" :variant="aviso.variant" class="shadow-card avisos" role="region" aria-label="Avisos de declaraciones juradas">
-    <div class="avisos__cuerpo">
+  <div v-if="aviso" class="avisos" role="region" aria-label="Avisos de declaraciones juradas">
+    <b-alert :model-value="true" :variant="aviso.variant" class="shadow-card avisos__tarjeta" :class="`avisos--${aviso.variant}`">
+      <div class="avisos__cuerpo">
       <button v-if="varios" type="button" class="avisos__flecha" aria-label="Aviso anterior" @click="mover(-1)">
         <i class="bi bi-chevron-left" aria-hidden="true"></i>
       </button>
@@ -17,8 +18,10 @@
         <i class="bi bi-chevron-right" aria-hidden="true"></i>
       </button>
     </div>
+    </b-alert>
 
-    <div v-if="varios" class="avisos__puntos">
+    <!-- Los puntos van fuera de la tarjeta, debajo, con el color del aviso que se está viendo. -->
+    <div v-if="varios" class="avisos__puntos" :style="{ color: `var(--bs-${aviso.variant}-text-emphasis)` }">
       <button
         v-for="(item, posicion) in avisos"
         :key="item.key"
@@ -30,7 +33,7 @@
         @click="indice = posicion"
       ></button>
     </div>
-  </b-alert>
+  </div>
 </template>
 
 <script>
@@ -66,6 +69,14 @@ export default {
 </script>
 
 <style scoped>
+/* El tablero pinta todos los .alert-danger de gris: acá el aviso de declaración devuelta va con fondo rojo suave,
+   igual que el amarillo del aviso de «lista para confirmar». */
+.avisos--danger {
+  background: var(--bs-danger-bg-subtle);
+  border: var(--bs-alert-border);
+  border-radius: var(--bs-alert-border-radius);
+  color: var(--bs-danger-text-emphasis);
+}
 .avisos__cuerpo {
   align-items: center;
   display: flex;
@@ -90,10 +101,16 @@ export default {
   line-height: 1;
   padding: 0.5rem;
 }
+.avisos {
+  margin-bottom: 1rem;
+}
+.avisos__tarjeta {
+  margin-bottom: 0;
+}
 .avisos__puntos {
   display: flex;
   justify-content: center;
-  margin-top: 0.35rem;
+  margin-top: 0.25rem;
 }
 /* El botón es más grande que el punto que se ve, para poder tocarlo en el celular. */
 .avisos__punto {

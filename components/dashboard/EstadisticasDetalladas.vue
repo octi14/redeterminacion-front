@@ -295,8 +295,8 @@
           <div class="row">
             <div class="col-md-3">
               <div class="d-flex justify-content-between mb-1">
-                <span class="text-dark" :title="hideComprasInfo ? 'Solo incluye órdenes de compra creadas a partir del 1 de enero de 2026' : ''">
-                  Total órdenes{{ hideComprasInfo ? ' (desde 01/2026)' : '' }}:
+                <span class="text-dark" :title="hideComprasInfo ? `Solo incluye órdenes de compra creadas a partir del 1 de enero de ${anioDesde}` : ''">
+                  Total órdenes{{ hideComprasInfo ? ` (desde 01/${anioDesde})` : '' }}:
                 </span>
                 <strong class="text-danger">${{ formatearNumeroArgentino(modulos.combustible.montoTotalOrdenes || 0) }}</strong>
               </div>
@@ -374,6 +374,10 @@ export default {
     hideComprasInfo: {
       type: Boolean,
       default: false
+    },
+    anioDesde: {
+      type: Number,
+      default: () => new Date().getFullYear()
     }
   },
   data() {

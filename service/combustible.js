@@ -19,7 +19,8 @@ const formatVale = (ValeResponse) => ({
   tipoCombustible: ValeResponse.tipoCombustible,
   area: ValeResponse.area,
   dominio: ValeResponse.dominio,
-  fechaEmision: new Date(ValeResponse.fechaEmision),
+  fechaEmision: ValeResponse.fechaEmision ? new Date(ValeResponse.fechaEmision) : null,
+  createdAt: ValeResponse.createdAt,
   consumido: ValeResponse.consumido,
   anulado: ValeResponse.anulado,
 })
@@ -32,8 +33,11 @@ const formatProveedor = (ProveedorResponse) => ({
 })
 
 export default {
-  getLatest: async (axios) => {
-    const response = await axios.$get('/ordenesCompra')
+  getLatest: async (axios, rango = {}) => {
+    const params = {}
+    if (rango.desde) params.desde = rango.desde
+    if (rango.hasta) params.hasta = rango.hasta
+    const response = await axios.$get('/ordenesCompra', { params })
     return response.data.map(formatOrden)
   },
   getSingle: async (axios, { id }) => {
@@ -65,8 +69,11 @@ export default {
       headers: { Authorization: `Bearer ${userToken}` },
     })
   },
-  getAllVales: async (axios) => {
-    const response = await axios.$get('/valesCombustible')
+  getAllVales: async (axios, rango = {}) => {
+    const params = {}
+    if (rango.desde) params.desde = rango.desde
+    if (rango.hasta) params.hasta = rango.hasta
+    const response = await axios.$get('/valesCombustible', { params })
     return response.data.map(formatVale)
   },
   getValesSingle: async (axios, { id }) => {

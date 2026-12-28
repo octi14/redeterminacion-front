@@ -247,7 +247,7 @@ export const useEstadisticasStore = defineStore('estadisticas', {
       this.setLoading(true)
       this.setError(null)
       try {
-        const rawDataCombustible = await EstadisticasService.getRawDataCombustible(useApi())
+        const rawDataCombustible = await EstadisticasService.getRawDataCombustible(useApi(), { startDate, endDate })
         let data
         if (startDate && endDate) {
           data = await EstadisticasService.getEstadisticasCombustibleFiltered(rawDataCombustible, {

@@ -5,7 +5,7 @@
         <i class="bi bi-building-fill mr-2"></i>
         Emisión de vales de combustible por Área
       </h4>
-      <p class="section-subtitle text-muted mb-0">Sobre vales emitidos desde el 1/1/2026</p>
+      <p class="section-subtitle text-muted mb-0">Sobre vales emitidos desde el 1/1/{{ anioDesde }}</p>
     </div>
 
     <!-- Resumen General -->
@@ -129,6 +129,10 @@ export default {
     datosCombustible: {
       type: Object,
       default: () => ({})
+    },
+    anioDesde: {
+      type: Number,
+      default: () => new Date().getFullYear()
     }
   },
   data() {

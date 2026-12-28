@@ -23,7 +23,7 @@
     </div>
 
     <div class="col-md-10 mx-auto mt-4">
-      <b-tabs content-class="mt-0" fill class="custom-tabs">
+      <b-tabs v-model="tabCombustible" content-class="mt-0" fill class="custom-tabs">
         <b-tab title="📋 Órdenes de Compra" active class="custom-tab">
           <b-table
             per-page="10"
@@ -655,13 +655,18 @@ export default {
       loadingOrdenes: true,
       loadingVehiculos: true,
       loadingEstadisticas: false,
-      errorEstadisticas: null
+      errorEstadisticas: null,
+      tabCombustible: 0
     };
   },
   async mounted() {
     await this.loadCombustiblePage()
+    this.aplicarTabDesdeQuery()
   },
   watch: {
+    '$route.query.tab'() {
+      this.aplicarTabDesdeQuery()
+    },
     showCargarOrden(isOpen) {
       if (isOpen) {
         this.prepareOrdenForm()
@@ -797,6 +802,13 @@ export default {
     }
   },
   methods: {
+    aplicarTabDesdeQuery() {
+      if (this.$route.query.tab === 'estadisticas' && this.jefeCompras) {
+        this.tabCombustible = 1
+        return
+      }
+      if (!this.$route.query.tab) this.tabCombustible = 0
+    },
     async loadCombustiblePage() {
       this.loadingOrdenes = true
       this.loadingVehiculos = true

@@ -1313,14 +1313,17 @@ export default {
   },
 
   // Obtener solo datos raw de combustible (optimizado para dashboard de compras)
-  getRawDataCombustible: async (axios) => {
+  getRawDataCombustible: async (axios, rango = {}) => {
     try {
+      const consulta = {}
+      if (rango.startDate) consulta.desde = new Date(rango.startDate).toISOString()
+      if (rango.endDate) consulta.hasta = new Date(rango.endDate).toISOString()
       const [
         combustible,
         valesCombustible
       ] = await Promise.all([
-        CombustibleService.getLatest(axios).catch(() => []),
-        CombustibleService.getAllVales(axios).catch(() => [])
+        CombustibleService.getLatest(axios, consulta).catch(() => []),
+        CombustibleService.getAllVales(axios, consulta).catch(() => [])
       ])
 
       return {

@@ -80,6 +80,28 @@
 
         <b-tab v-if="jefeCompras" title="📊 Estadísticas" class="custom-tab">
           <div class="dashboard-combustible">
+            <div class="dashboard-export d-flex flex-column flex-md-row align-items-stretch align-items-md-end gap-2 mb-4">
+              <div class="flex-grow-1">
+                <label class="form-label mb-1" for="anioExportacionCombustible">Año a exportar</label>
+                <b-form-select
+                  id="anioExportacionCombustible"
+                  v-model.number="anioExportacion"
+                  :options="aniosExportacionCombustible"
+                  size="sm"
+                />
+              </div>
+              <b-button
+                variant="success"
+                size="sm"
+                class="dashboard-export-btn"
+                :disabled="exportandoAnio"
+                @click="exportarAnioCombustible"
+              >
+                <i class="bi bi-file-earmark-excel"></i>
+                {{ exportandoAnio ? 'Exportando...' : 'Exportar' }}
+              </b-button>
+            </div>
+
             <!-- Estado de carga -->
             <LoadingState
               v-if="loadingEstadisticas"
@@ -106,14 +128,14 @@
               <!-- Análisis Detallado de Combustible -->
               <div class="row mb-4">
                 <div class="col-12">
-                  <EstadisticasDetalladas :modulos="{ combustible: datosCombustible }" :hide-compras-info="true" />
+                  <EstadisticasDetalladas :modulos="{ combustible: datosCombustible }" :hide-compras-info="true" :anio-desde="anioDashboardCombustible" />
                 </div>
               </div>
 
               <!-- Consumos por Área -->
               <div class="row mb-4">
                 <div class="col-12">
-                  <CombustiblePorArea :datos-combustible="datosCombustible || {}" />
+                  <CombustiblePorArea :datos-combustible="datosCombustible || {}" :anio-desde="anioDashboardCombustible" />
                 </div>
               </div>
 
@@ -582,6 +604,9 @@ import areas from '~/constants/areas.js'
 import EstadisticasDetalladas from '~/components/dashboard/EstadisticasDetalladas.vue'
 import CombustiblePorArea from '~/components/dashboard/CombustiblePorArea.vue'
 import EstadisticasPorPatente from '~/components/dashboard/EstadisticasPorPatente.vue'
+import CombustibleService from '~/service/combustible'
+import { loadXlsx } from '~/utils/loadXlsx'
+import { saveAsFile } from '~/utils/saveAsFile'
 
 export default {
   setup(){ const { showToast } = useProjectToast(); return { showToast } },
@@ -656,7 +681,9 @@ export default {
       loadingVehiculos: true,
       loadingEstadisticas: false,
       errorEstadisticas: null,
-      tabCombustible: 0
+      tabCombustible: 0,
+      anioExportacion: new Date().getFullYear(),
+      exportandoAnio: false
     };
   },
   async mounted() {
@@ -803,6 +830,15 @@ export default {
     datosCombustible() {
       const datos = useEstadisticasStore().estadisticasModulos?.combustible
       return datos && typeof datos === 'object' && Object.keys(datos).length > 0 ? datos : null
+    },
+    anioDashboardCombustible() {
+      return new Date().getFullYear()
+    },
+    aniosExportacionCombustible() {
+      const actual = new Date().getFullYear()
+      const anios = []
+      for (let anio = 2025; anio <= actual; anio++) anios.push(anio)
+      return anios
     }
   },
   methods: {
@@ -846,10 +882,7 @@ export default {
         try {
           this.loadingEstadisticas = true
           this.errorEstadisticas = null
-          const startDate = new Date(2026, 0, 1)
-          startDate.setHours(0, 0, 0, 0)
-          const endDate = new Date()
-          endDate.setHours(23, 59, 59, 999)
+          const { startDate, endDate } = this.rangoAnioCombustible(this.anioDashboardCombustible)
           await useEstadisticasStore().fetchEstadisticasCombustible({ startDate, endDate })
         } catch (error) {
           console.error('Error al cargar estadísticas de combustible:', error)
@@ -857,6 +890,119 @@ export default {
         } finally {
           this.loadingEstadisticas = false
         }
+      }
+    },
+    rangoAnioCombustible(anio) {
+      const ahora = new Date()
+      const year = Number(anio)
+      const startDate = new Date(year, 0, 1)
+      startDate.setHours(0, 0, 0, 0)
+      const endDate = year === ahora.getFullYear() ? new Date() : new Date(year, 11, 31)
+      endDate.setHours(23, 59, 59, 999)
+      return { startDate, endDate }
+    },
+    fechaEnRango(fecha, startDate, endDate) {
+      if (!fecha) return false
+      const itemDate = new Date(fecha)
+      if (Number.isNaN(itemDate.getTime())) return false
+      return itemDate >= startDate && itemDate <= endDate
+    },
+    async exportarAnioCombustible() {
+      const anio = Number(this.anioExportacion)
+      if (!Number.isInteger(anio) || anio < 2025 || anio > this.anioDashboardCombustible) {
+        this.showToast('Elegí un año desde 2025.', {
+          title: 'Información',
+          variant: 'info',
+          solid: true
+        })
+        return
+      }
+
+      this.exportandoAnio = true
+      try {
+        const { startDate, endDate } = this.rangoAnioCombustible(anio)
+        const consulta = {
+          desde: startDate.toISOString(),
+          hasta: endDate.toISOString()
+        }
+        const api = useApi()
+        const [ordenesRaw, valesRaw] = await Promise.all([
+          CombustibleService.getLatest(api, consulta),
+          CombustibleService.getAllVales(api, consulta)
+        ])
+        const ordenes = (ordenesRaw || []).filter((orden) => this.fechaEnRango(orden.createdAt, startDate, endDate))
+        const vales = (valesRaw || []).filter((vale) => this.fechaEnRango(vale.fechaEmision || vale.createdAt, startDate, endDate))
+
+        if (!ordenes.length && !vales.length) {
+          this.showToast('No hay datos para exportar en ese período.', {
+            title: 'Información',
+            variant: 'info',
+            solid: true
+          })
+          return
+        }
+
+        const ordenesPorId = new Map(ordenes.map((orden) => [String(orden.id), orden]))
+        const filasOrdenes = ordenes.map((orden) => {
+          const montos = Array.isArray(orden.montos) ? orden.montos : []
+          return {
+            'Número de orden': orden.nroOrden || '',
+            'Área': orden.area || '',
+            'Proveedor': orden.proveedor || '',
+            'Importe': montos.reduce((acc, item) => acc + (Number(item?.monto) || 0), 0),
+            'Cantidad de vales': orden.vales || 0,
+            'Fecha': orden.createdAt ? new Date(orden.createdAt).toLocaleDateString('es-AR') : ''
+          }
+        })
+        const filasVales = vales.map((vale) => {
+          const orden = ordenesPorId.get(String(vale.orden_id))
+          return {
+            'Número de orden': orden?.nroOrden || '',
+            'Número de vale': vale.nro_vale || '',
+            'Área': vale.area || '',
+            'Tipo de combustible': vale.tipoCombustible || '',
+            'Monto': vale.monto || 0,
+            'Patente': vale.dominio ? String(vale.dominio).toUpperCase() : 'Sin patente',
+            'Fecha de emisión': vale.fechaEmision || vale.createdAt
+              ? new Date(vale.fechaEmision || vale.createdAt).toLocaleDateString('es-AR')
+              : '',
+            'Estado': vale.anulado ? 'Anulado' : (vale.consumido ? 'No disponible' : 'Disponible')
+          }
+        })
+
+        const XLSX = await loadXlsx()
+        const wb = XLSX.utils.book_new()
+        const agregarHoja = (filas, nombre) => {
+          const hoja = XLSX.utils.json_to_sheet(filas.length ? filas : [{ Mensaje: 'Sin datos' }])
+          if (filas.length) {
+            const columnas = Object.keys(filas[0])
+            hoja['!cols'] = columnas.map((col) => ({ wch: Math.max(col.length, 15) }))
+          }
+          XLSX.utils.book_append_sheet(wb, hoja, nombre)
+        }
+        agregarHoja(filasOrdenes, 'Ordenes')
+        agregarHoja(filasVales, 'Vales')
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+        const blob = new Blob([excelBuffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        const hasta = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`
+        await saveAsFile(blob, `combustible-${anio}-hasta-${hasta}.xlsx`)
+        this.showToast('Archivo Excel generado exitosamente', {
+          title: 'Éxito',
+          variant: 'success',
+          solid: true
+        })
+      } catch (error) {
+        console.error('Error al exportar combustible:', error)
+        this.showToast('No se pudo exportar el año elegido.', {
+          title: 'Error',
+          variant: 'danger',
+          solid: true
+        })
+      } finally {
+        this.exportandoAnio = false
       }
     },
     montoTotalOrden(item) {
@@ -1249,6 +1395,16 @@ export default {
 
 .dashboard-combustible {
   padding: 1rem 0;
+}
+
+.dashboard-export-btn {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .dashboard-export-btn {
+    width: auto;
+  }
 }
 
 .combustible-actions .btn {

@@ -69,9 +69,8 @@
         </b-nav-item-dropdown>
 
         <b-nav-item-dropdown v-if="showComprasMenu" text="Compras">
-          <b-dropdown-item v-if="canReadOrdenes" to="/compras">Ordenes de compra</b-dropdown-item>
           <b-dropdown-item v-if="canReadVales" to="/compras/combustible">Combustible</b-dropdown-item>
-          <b-dropdown-item v-if="canViewComprasDashboard" to="/admin/dashboard">Dashboard</b-dropdown-item>
+          <b-dropdown-item v-if="canViewComprasDashboard" :to="{ path: '/compras/combustible', query: { tab: 'estadisticas' } }">Dashboard</b-dropdown-item>
         </b-nav-item-dropdown>
       </b-navbar-nav>
 
@@ -165,9 +164,6 @@ export default {
     canReadLibroCementerio() {
       return this.$can('cementerio.libro.read')
     },
-    canReadOrdenes() {
-      return this.$can('compras.ordenes.read')
-    },
     canReadVales() {
       return this.$can('compras.vales.read')
     },
@@ -208,7 +204,7 @@ export default {
       return this.canReadCementerio || this.canReviewCementerio || this.canReadLibroCementerio
     },
     showComprasMenu() {
-      return this.canReadOrdenes || this.canReadVales || this.canViewComprasDashboard
+      return this.canReadVales || this.canViewComprasDashboard
     },
     showAdminTools() {
       return this.canManageUsers || this.canManageAbiertoAnual || this.canManageSystemConfig || this.canManageFunerarias || this.canViewActivities || this.canViewDashboard
